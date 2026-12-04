@@ -2,6 +2,13 @@
 
 # Release portal-pathogen
 
+## Release 1.9.10
+- Updated minor/patch versions of dependencies
+- Added description texts for specific fields
+- Improved tab sequence for form fields and buttons
+- Updated @gematik/demis-portal-core-library to 4.5.2
+- Improved accessibility for repeater component
+
 ## Release 1.9.9
 - Updated minor/patch versions of dependencies
 - Finalized new side navigation from portal-core incl. clipboard data handling and accessibility improvements (FEATURE_FLAG_CORE_SIDENAV)

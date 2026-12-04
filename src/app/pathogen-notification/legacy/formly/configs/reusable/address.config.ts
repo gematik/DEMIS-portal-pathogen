@@ -89,6 +89,9 @@ export const addressFormConfigFields = (
       maxLength: allowInternationalZip ? ZIP_INTERNATIONAL_MAX_LENGTH : ZIP_GERMANY_MAX_LENGTH,
       minLength: allowInternationalZip ? ZIP_INTERNATIONAL_MIN_LENGTH : ZIP_GERMANY_MIN_LENGTH,
       label: 'Postleitzahl',
+      description: allowInternationalZip
+        ? 'Erwartet werden mindestens 3 Zeichen, davon mindestens eine Ziffer.'
+        : 'Erwartet wird eine 5-stellige Postleitzahl.',
       required: true,
     },
     validators: [allowInternationalZip ? 'internationalZipValidator' : 'germanZipValidator'],
@@ -141,7 +144,7 @@ const filterableCountryField = (
       options,
       required,
       disabled,
-      clearable: true,
+      clearable: !disabled,
       ...(defaultValue && { defaultValue }),
     }),
     className,

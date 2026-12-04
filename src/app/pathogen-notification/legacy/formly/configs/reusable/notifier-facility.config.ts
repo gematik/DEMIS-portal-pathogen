@@ -18,7 +18,7 @@
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import { contactsFormConfigFields } from './contacts.config';
 import { CodeDisplay } from '../../../../../../api/notification';
-import { FormlyConstants, formlyInputField } from '@gematik/demis-portal-core-library';
+import { FormlyConstants, formlyInputField, oneTimeCodeConfigField } from '@gematik/demis-portal-core-library';
 import {
   copyAddress,
   formlyRequiredFieldsHint,
@@ -29,7 +29,6 @@ import {
 import { bsnrFormlyFieldConfig, existsBsnrFormlyFieldConfig } from './bsnr.config';
 import { addressFormConfigFields } from './address.config';
 import { practitionerInfoFormConfigFields } from './practitioner-info.config';
-import { oneTimeCodeConfigField } from './oneTimeCode.config';
 import { tap } from 'rxjs/operators';
 import { PathogenFormInfos } from '../../../../utils/disclaimer-texts';
 import { isCoreSidenavEnabled } from '../../../../utils/pathogen-notification-mapper';

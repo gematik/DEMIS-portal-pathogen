@@ -59,6 +59,7 @@ export const contactsFormConfigFields: (needsContact: boolean) => FormlyFieldCon
               defaultValue: '',
               props: {
                 label: 'Telefonnummer',
+                description: 'Erwartet wird eine Telefonnummer, die mit 0 oder + beginnt.',
                 maxLength: PHONE_MAX_LENGTH,
                 required: true,
                 id: 'phoneNo',
@@ -97,7 +98,7 @@ export const contactsFormConfigFields: (needsContact: boolean) => FormlyFieldCon
               key: 'value',
               defaultValue: '',
               props: {
-                label: 'Email-Adresse',
+                label: 'E-Mail-Adresse',
                 required: true,
                 maxLength: EMAIL_MAX_LENGTH,
               },

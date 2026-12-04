@@ -43,6 +43,7 @@ export const bsnrFormlyFieldConfig: FormlyFieldConfig = {
     'props.required': (ffc: FormlyFieldConfig) => ffc.model.existsBsnr,
   },
   props: {
+    description: 'Erwartet wird eine 9-stellige Nummer.',
     required: true,
     maxLength: 9,
     label: 'Betriebsstättennummer',
