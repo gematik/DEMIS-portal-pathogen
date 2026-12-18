@@ -15,13 +15,14 @@
     find details in the "Readme" file.
  */
 
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 
 import { RepeatComponent } from './repeat.component';
-import { FieldArrayTypeConfig, FormlyFieldConfig } from '@ngx-formly/core';
-import { ReactiveFormsModule } from '@angular/forms';
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { FieldArrayTypeConfig, FieldType, FieldTypeConfig, FormlyAttributes, FormlyFieldConfig, FormlyForm, provideFormlyCore } from '@ngx-formly/core';
+import { FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 
 describe('RepeatComponent', () => {
   let component: RepeatComponent;
@@ -87,4 +88,101 @@ describe('RepeatComponent', () => {
     const formlyField = { parent: { model: [1] } } as any;
     expect(component.isLonely(formlyField)).toBe(true);
   });
+
+  describe('getRemoveAriaLabel', () => {
+    it('should use additionalHeader with index', () => {
+      component.field.props = { addText: 'Adresse hinzufügen', additionalHeader: 'Diagnostik' };
+      expect(component.getRemoveAriaLabel({ fieldGroup: [{ props: { label: 'Methode' } }] }, 1)).toBe('Diagnostik 2 entfernen');
+    });
+
+    it('should use itemLabel only when child label equals itemLabel', () => {
+      component.field.props = { addText: 'Adresse hinzufügen', itemLabel: 'Probe' };
+      expect(component.getRemoveAriaLabel({ fieldGroup: [{ props: { label: 'Probe' } }] }, 0)).toBe('Probe 1 entfernen');
+    });
+
+    it('should append dynamic child label when it differs from itemLabel', () => {
+      component.field.props = { addText: 'Adresse hinzufügen', itemLabel: 'Probe' };
+      const formlyField = { fieldGroup: [{ props: { label: 'Diagnostik aus Blut vom 01.12.2026' } }] };
+      expect(component.getRemoveAriaLabel(formlyField, 0)).toBe('Probe 1: Diagnostik aus Blut vom 01.12.2026 entfernen');
+    });
+
+    it('should fall back to generic label', () => {
+      component.field.props = { addText: 'Adresse hinzufügen' };
+      expect(component.getRemoveAriaLabel({ fieldGroup: [] }, 0)).toBe('Eintrag 1 entfernen');
+    });
+  });
 });
+
+@Component({
+  imports: [ReactiveFormsModule, FormlyForm],
+  template: `<form [formGroup]="form"><formly-form [form]="form" [fields]="fields" [model]="model"></formly-form></form>`,
+})
+class RepeatHostComponent {
+  form = new FormGroup({});
+  model = { specimens: [{ name: 'a' }, { name: 'b' }] };
+  fields: FormlyFieldConfig[] = [
+    {
+      key: 'specimens',
+      type: 'repeat',
+      props: { addText: 'Weitere Probe hinzufügen', itemLabel: 'Probe' },
+      fieldArray: { fieldGroup: [{ key: 'name', type: 'input', id: 'name' }] },
+    },
+  ];
+}
+
+describe('RepeatComponent focus management', () => {
+  let fixture: ComponentFixture<RepeatHostComponent>;
+  let liveAnnouncer: LiveAnnouncer;
+
+  const inputs = () => Array.from(fixture.nativeElement.querySelectorAll('input')) as HTMLInputElement[];
+  const click = async (selector: string, index = 0) => {
+    (fixture.nativeElement.querySelectorAll(selector)[index] as HTMLElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+  };
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [RepeatHostComponent],
+      providers: [
+        provideFormlyCore({
+          types: [
+            { name: 'repeat', component: RepeatComponent },
+            { name: 'input', component: TestInputTypeComponent },
+          ],
+        }),
+      ],
+    }).compileComponents();
+    liveAnnouncer = TestBed.inject(LiveAnnouncer);
+    vi.spyOn(liveAnnouncer, 'announce').mockResolvedValue();
+    fixture = TestBed.createComponent(RepeatHostComponent);
+    fixture.autoDetectChanges();
+    await fixture.whenStable();
+  });
+
+  it('focuses the newly added item', async () => {
+    await click('.repeat-add-button');
+    expect(inputs()).toHaveLength(3);
+    expect(document.activeElement).toBe(inputs()[2]);
+  });
+
+  it('focuses the following item and announces the removal', async () => {
+    await click('#repeat-remove button', 0);
+    expect(inputs()).toHaveLength(1);
+    expect(document.activeElement).toBe(inputs()[0]);
+    expect(liveAnnouncer.announce).toHaveBeenCalledWith('Probe 1 entfernt.', 'polite');
+  });
+
+  it('focuses the add button when the last item was removed', async () => {
+    await click('#repeat-remove button', 1);
+    await click('#repeat-remove button', 0);
+    expect(inputs()).toHaveLength(0);
+    expect(document.activeElement).toBe(fixture.nativeElement.querySelector('.repeat-add-button'));
+  });
+});
+
+@Component({
+  imports: [ReactiveFormsModule, FormlyAttributes],
+  template: `<input [formControl]="formControl" [formlyAttributes]="field" />`,
+})
+class TestInputTypeComponent extends FieldType<FieldTypeConfig> {}

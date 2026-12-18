@@ -2,6 +2,14 @@
 
 # Release portal-pathogen
 
+## Release 1.9.11
+- Improved screenreader support
+- Updated minor/patch versions of dependencies
+- Fixed Clipboard data errors for filterable select fields and radio buttons 
+- Removed FEATURE_FLAG_CORE_SIDENAV and legacy code
+- Prevented empty diagnostic subheadings
+- Disabled critical CSS inlining in production builds
+
 ## Release 1.9.10
 - Updated minor/patch versions of dependencies
 - Added description texts for specific fields

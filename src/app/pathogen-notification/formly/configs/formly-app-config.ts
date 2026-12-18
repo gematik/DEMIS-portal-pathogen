@@ -24,7 +24,6 @@ import {
 } from '@gematik/demis-portal-core-library';
 import { RepeatComponent } from '../../legacy/formly/types/repeat/repeat.component';
 import { AutocompleteTypeComponent } from '../../legacy/formly/types/autocomplete/autocomplete-type.component';
-import { FormWrapperComponent } from '../../components/form-wrapper/form-wrapper.component';
 import { FavoritesListComponent } from '../../components/favorites-list/favorites-list.component';
 import { FavoritesAddComponent } from '../../components/favorites-add/favorites-add.component';
 import { ValidationWrapperComponent } from '../../legacy/formly/wrappers/validation-wrapper/validation-wrapper.component';
@@ -44,10 +43,6 @@ export const PathogenFormlyConfig: ConfigOption = {
     {
       name: 'filterable-select',
       component: FormlyFilterableSelectComponent,
-    },
-    {
-      name: 'demis-formly-tab-navigation',
-      component: FormWrapperComponent,
     },
     {
       name: 'demis-favorites-list',

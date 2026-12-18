@@ -16,7 +16,7 @@
  */
 
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
-import { buildMock, IntegrationFixture, setupCoreSidenavIntegrationTests, setupIntegrationTests } from './base';
+import { buildMock, IntegrationFixture, setupIntegrationTests } from './base';
 import { HarnessLoader } from '@angular/cdk/testing';
 import { NotificationType } from '../../app/pathogen-notification/common/routing-helper';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
@@ -31,7 +31,7 @@ import { lastValueFrom, of } from 'rxjs';
 import { ADD_BUTTON_CLIPBOARD } from '../shared/test-constants';
 import { NotifiedPersonDisclaimer } from '../../app/pathogen-notification/utils/disclaimer-texts';
 
-describe.each([false, true])('Pathogen - Follow Up Integration Tests (FEATURE_FLAG_CORE_SIDENAV: %s)', featureFlagCoreSidenav => {
+describe('Pathogen - Follow Up Integration Tests', () => {
   [NotificationType.FollowUpNotification7_1, NotificationType.FollowUpNotification7_3].forEach(notificationType => {
     describe(`${notificationType}`, () => {
       let loader: HarnessLoader;
@@ -47,10 +47,10 @@ describe.each([false, true])('Pathogen - Follow Up Integration Tests (FEATURE_FL
           : 'Meldung eines Nachweises von Krankheitserregern gemäß § 7 Abs. 3 IfSG ohne Angaben von Personendaten';
       const is7_1 = notificationType === NotificationType.FollowUpNotification7_1;
 
-      beforeEach(() => buildMock(true, notificationType, featureFlagCoreSidenav));
+      beforeEach(() => buildMock(true, notificationType));
 
       beforeEach(async () => {
-        const result = featureFlagCoreSidenav ? setupCoreSidenavIntegrationTests() : setupIntegrationTests();
+        const result = setupIntegrationTests();
 
         fixture = result.fixture;
         loader = result.loader;
@@ -63,7 +63,7 @@ describe.each([false, true])('Pathogen - Follow Up Integration Tests (FEATURE_FL
 
       it('should create', () => {
         expect(fixture.componentInstance).toBeTruthy();
-        expect(fixture.nativeElement.querySelector('app-pathogen-notification-new') !== null).toBe(featureFlagCoreSidenav);
+        expect(fixture.nativeElement.querySelector('app-pathogen-notification') !== null).toBe(true);
       });
 
       it('should show follow up header', async () => {

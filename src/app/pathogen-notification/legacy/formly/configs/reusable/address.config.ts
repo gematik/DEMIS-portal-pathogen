@@ -27,7 +27,7 @@ import {
   ZIP_INTERNATIONAL_MIN_LENGTH,
 } from '../../../common-utils';
 
-import { filterableSelectField, formlyInputField, formlyRow, FormlyConstants, SelectOption } from '@gematik/demis-portal-core-library';
+import { filterableSelectField, FormlyConstants, formlyInputField, SelectOption } from '@gematik/demis-portal-core-library';
 import { CURRENT_ADDRESS_ID } from './notified-person.config';
 import { isFilterablePathogenEnabled } from '../../../../utils/pathogen-notification-mapper';
 
@@ -150,84 +150,6 @@ const filterableCountryField = (
     className,
   };
 };
-
-export const addressFormPanelConfigFields = (countryCodeDisplays: CodeDisplay[], required: boolean, idPrefix: string, addressType: AddressType) =>
-  [
-    formlyRow([
-      formlyInputField({
-        id: `${idPrefix}street`,
-        key: 'street',
-        className: 'col-md-9',
-        props: {
-          label: 'Straße',
-          required: required,
-        },
-        validators: ['streetValidator', 'nonBlankValidator'],
-      }),
-      formlyInputField({
-        id: `${idPrefix}houseNumber`,
-        key: 'houseNumber',
-        className: FormlyConstants.COLMD3,
-        props: {
-          maxLength: 10,
-          label: 'Hausnummer',
-          required: required,
-        },
-        validators: ['houseNumberValidator'],
-      }),
-    ]),
-    formlyRow([
-      formlyInputField({
-        id: `${idPrefix}zip`,
-        key: 'zip',
-        className: FormlyConstants.COLMD3,
-        props: {
-          minLength: ZIP_INTERNATIONAL_MIN_LENGTH,
-          maxLength: ZIP_INTERNATIONAL_MAX_LENGTH,
-          label: 'Postleitzahl',
-          required: required,
-        },
-        validators: ['internationalZipValidator'],
-      }),
-      formlyInputField({
-        id: `${idPrefix}city`,
-        key: 'city',
-        className: 'col-md-9',
-        props: {
-          label: 'Stadt',
-          required: required,
-        },
-      }),
-      {
-        key: 'addressType',
-        defaultValue: addressType,
-      },
-    ]),
-    formlyRow(
-      [
-        // TODO remove legacy select with removal of FEATURE_FLAG_FILTERABLE_PATHOGEN
-        isFilterablePathogenEnabled()
-          ? filterableCountryField(`${idPrefix}country`, 'col-md-12', countryCodeDisplays, { required, disabled: required })
-          : {
-              id: `${idPrefix}country`,
-              key: 'country',
-              className: 'col-md-12',
-              type: 'select',
-              defaultValue: GERMANY_COUNTRY_CODE,
-              props: {
-                label: 'Land',
-                required: required,
-                disabled: required,
-                options: countryCodeDisplays.map(value => {
-                  return { value: value.code, label: getDesignationValueIfAvailable(value) };
-                }),
-              },
-            },
-      ],
-      undefined,
-      'row margin-right-exp-label-correction'
-    ),
-  ] as FormlyFieldConfig[];
 
 export const getCurrentAddressType = (ffc: FormlyFieldConfig) => {
   return ffc.parent.parent.fieldGroup.find(f => f.key === 'currentAddressType')?.formControl?.value;

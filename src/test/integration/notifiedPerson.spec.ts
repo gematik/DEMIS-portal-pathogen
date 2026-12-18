@@ -33,30 +33,20 @@ import {
   verifyInputFieldValues,
   waitForStability,
 } from '../shared/test-utils';
-import {
-  ADD_BUTTON_EMAIL,
-  ADD_BUTTON_PHONE,
-  ADDRESS_TYPE_OTHER_FACILITY,
-  FIELD_COPY_ADDRESS,
-  FIELD_EMAIL_1,
-  FIELD_EMAIL,
-  FIELD_PHONE_1,
-  FIELD_PHONE,
-} from '../shared/test-constants';
+import { ADD_BUTTON_EMAIL, ADD_BUTTON_PHONE, ADDRESS_TYPE_OTHER_FACILITY, FIELD_COPY_ADDRESS, FIELD_EMAIL_1, FIELD_PHONE_1 } from '../shared/test-constants';
 import { TEST_DATA, TEST_PARAMETER_SET_NOTIFIER, TEST_PARAMETER_VALIDATION } from '../shared/test-data';
 import { TEST_FACILITY, TEST_NOTIFIED_PERSON } from '../shared/test-objects';
-import { buildMock, IntegrationFixture, setupCoreSidenavIntegrationTests, setupIntegrationTests, switchToIntegrationPage } from './base';
+import { buildMock, IntegrationFixture, setupIntegrationTests, switchToIntegrationPage } from './base';
 import { NotifiedPersonDisclaimer } from '../../app/pathogen-notification/utils/disclaimer-texts';
 import { NotificationType } from '../../app/pathogen-notification/common/routing-helper';
 
-describe.each([false, true])('Pathogen - Notified Person Integration Tests (FEATURE_FLAG_CORE_SIDENAV: %s)', featureFlagCoreSidenav => {
+describe('Pathogen - Notified Person Integration Tests', () => {
   let loader: HarnessLoader;
   let fixture: IntegrationFixture;
 
   let fetchCountryCodeDisplaysSpy: Mock;
   let fetchFederalStateCodeDisplaysSpy: Mock;
   let fetchPathogenCodeDisplaysByTypeAndStateSpy: Mock;
-  let getNotifierFacilitySpy: Mock;
   let fetchDiagnosticsBasedOnPathogenSelectionSpy: Mock;
   let getSelectedPathogenCodeDisplaySpy: Mock;
 
@@ -83,10 +73,10 @@ describe.each([false, true])('Pathogen - Notified Person Integration Tests (FEAT
     });
   };
 
-  beforeEach(async () => await buildMock(false, NotificationType.NominalNotification7_1, featureFlagCoreSidenav));
+  beforeEach(async () => await buildMock(false, NotificationType.NominalNotification7_1));
 
   beforeEach(async () => {
-    const result = featureFlagCoreSidenav ? setupCoreSidenavIntegrationTests() : setupIntegrationTests();
+    const result = setupIntegrationTests();
 
     fixture = result.fixture;
     loader = result.loader;
@@ -94,7 +84,6 @@ describe.each([false, true])('Pathogen - Notified Person Integration Tests (FEAT
     fetchCountryCodeDisplaysSpy = TestBed.inject(FhirPathogenNotificationService).fetchCountryCodeDisplays as Mock;
     fetchFederalStateCodeDisplaysSpy = TestBed.inject(FhirPathogenNotificationService).fetchFederalStateCodeDisplays as Mock;
     fetchPathogenCodeDisplaysByTypeAndStateSpy = TestBed.inject(FhirPathogenNotificationService).fetchPathogenCodeDisplaysByTypeAndState as Mock;
-    getNotifierFacilitySpy = TestBed.inject(PathogenNotificationStorageService).getNotifierFacility as Mock;
     getSelectedPathogenCodeDisplaySpy = TestBed.inject(PathogenNotificationStorageService).getSelectedPathogenCodeDisplay as Mock;
     fetchDiagnosticsBasedOnPathogenSelectionSpy = TestBed.inject(FhirPathogenNotificationService).fetchDiagnosticsBasedOnPathogenSelection as Mock;
     setSelectedPathogenCodeDisplay(null);

@@ -17,8 +17,7 @@
 
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { CodeDisplay, NotifierFacility } from '../../../api/notification';
-import { TEST_DATA } from '../../../test/shared/test-data';
+import { CodeDisplay } from '../../../api/notification';
 import { NotifierFacilityFormModel } from '../legacy/models/pathogen-form-model';
 import { LocalStorageService } from '../legacy/services/local-storage.service';
 import { PathogenNotificationStorageService } from './pathogen-notification-storage.service';
@@ -63,23 +62,13 @@ describe('PathogenNotificationStorageService', () => {
     expect(service.getFederalStateCode()).toBe('DE-BW');
   });
 
-  it('stores and retrieves both notifier facility models without removing the key', () => {
+  it('stores and retrieves the notifier facility model without removing the key', () => {
     const facility: NotifierFacilityFormModel = { facilityInfo: { institutionName: 'Test laboratory' } };
-    const legacyFacility: NotifierFacility = {
-      ...TEST_DATA.notifierFacility,
-      address: { ...TEST_DATA.notifierFacility.address, addressType: 'current' },
-      contact: { ...TEST_DATA.notifierFacility.contact, salutation: 'Mr' },
-      contacts: [],
-    };
-
-    service.setNotifierFacility(legacyFacility);
-    expect(localStorage.setItem).toHaveBeenCalledWith(service.NOTIFIER_FACILITY, legacyFacility);
 
     service.setNotifierFacilityModel(facility);
     expect(localStorage.setItem).toHaveBeenLastCalledWith(service.NOTIFIER_FACILITY, facility);
 
-    localStorage.getItem.mockReturnValueOnce(legacyFacility).mockReturnValueOnce(facility);
-    expect(service.getNotifierFacility()).toBe(legacyFacility);
+    localStorage.getItem.mockReturnValueOnce(facility);
     expect(service.getNotifierFacilityModel()).toEqual(facility);
     expect(localStorage.removeItem).not.toHaveBeenCalled();
   });
@@ -88,7 +77,6 @@ describe('PathogenNotificationStorageService', () => {
     const facility: NotifierFacilityFormModel = { facilityInfo: { institutionName: 'Test laboratory' } };
     localStorage.getItem.mockReturnValue(facility);
 
-    expect(service.getNotifierFacility()).toEqual(facility);
     expect(service.getNotifierFacilityModel()).toEqual(facility);
     expect(localStorage.removeItem).not.toHaveBeenCalled();
   });

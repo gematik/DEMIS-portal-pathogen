@@ -73,32 +73,20 @@ import {
   verifyInputFieldValues,
   verifyRadioButton,
   verifySelectField,
-  verifyStateOfDiagnosticPage as verifyLegacyStateOfDiagnosticPage,
   waitForStability,
 } from '../shared/test-utils';
-import {
-  buildMock,
-  IntegrationFixture,
-  setupCoreSidenavIntegrationTests,
-  setupIntegrationTests,
-  switchToIntegrationPage as switchToPage,
-  useTemporaryProductionMode,
-} from './base';
+import { buildMock, IntegrationFixture, setupIntegrationTests, switchToIntegrationPage as switchToPage, useTemporaryProductionMode } from './base';
 import { NotificationType } from '../../app/pathogen-notification/common/routing-helper';
 
-describe.each([false, true])('Pathogen - Clipboard Integration Tests (FEATURE_FLAG_CORE_SIDENAV: %s)', featureFlagCoreSidenav => {
+describe('Pathogen - Clipboard Integration Tests', () => {
   let loader: HarnessLoader;
   let fixture: IntegrationFixture;
 
-  async function verifyStateOfDiagnosticPage(loader: HarnessLoader, expectedState: string | null) {
-    if (featureFlagCoreSidenav) {
-      await waitForStability(fixture);
-      const headers = fixture.nativeElement.querySelectorAll('mat-step-header');
-      expect(headers).toHaveLength(5);
-      expect(headers[4].getAttribute('aria-disabled')).toBe(expectedState === 'disabled_step' ? 'true' : 'false');
-    } else {
-      await verifyLegacyStateOfDiagnosticPage(loader, expectedState);
-    }
+  async function verifyStateOfDiagnosticPage(_loader: HarnessLoader, expectedState: string | null) {
+    await waitForStability(fixture);
+    const headers = fixture.nativeElement.querySelectorAll('mat-step-header');
+    expect(headers).toHaveLength(5);
+    expect(headers[4].getAttribute('aria-disabled')).toBe(expectedState === 'disabled_step' ? 'true' : 'false');
   }
 
   const testClipboardFieldMappingOfNotifiedPersonAddressFor = parameters => {
@@ -122,9 +110,9 @@ describe.each([false, true])('Pathogen - Clipboard Integration Tests (FEATURE_FL
     });
   };
 
-  beforeEach(async () => await buildMock(true, NotificationType.NominalNotification7_1, featureFlagCoreSidenav));
+  beforeEach(async () => await buildMock(true, NotificationType.NominalNotification7_1));
   beforeEach(async () => {
-    const result = featureFlagCoreSidenav ? setupCoreSidenavIntegrationTests() : setupIntegrationTests();
+    const result = setupIntegrationTests();
     vi.spyOn(window.navigator.clipboard, 'writeText').mockResolvedValue(undefined);
 
     fixture = result.fixture;
@@ -418,7 +406,7 @@ describe.each([false, true])('Pathogen - Clipboard Integration Tests (FEATURE_FL
 
         // Titeltext prüfen
         const title = await dialog.getTitleText();
-        expect(title).toContain(featureFlagCoreSidenav ? 'Fehler bei der Auswahl der Adresse' : 'Fehler bei der Auswahl der Adresse');
+        expect(title).toContain('Fehler bei der Auswahl der Adresse');
 
         await (await getButton(documentRootLoader, '#close-btn')).click();
         await waitForStability(fixture);
@@ -557,7 +545,7 @@ describe.each([false, true])('Pathogen - Clipboard Integration Tests (FEATURE_FL
       const p = lastValueFrom(of('URL T.material=123038009'));
       vi.spyOn(window.navigator.clipboard, 'readText').mockReturnValue(p);
       await (await getButton(loader, ADD_BUTTON_CLIPBOARD)).click();
-      fixture.detectChanges();
+      await waitForStability(fixture);
       // assert that material was overwritten with clipboard data
       const material = await getAutocomplete(loader, `#${FIELD_MATERIAL}`);
       expect(await material.getValue()).toBe('Anderes Untersuchungsmaterial');

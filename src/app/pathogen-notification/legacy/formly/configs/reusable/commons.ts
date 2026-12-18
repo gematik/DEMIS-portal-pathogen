@@ -16,57 +16,7 @@
  */
 
 import { FormlyFieldConfig } from '@ngx-formly/core';
-import { tap } from 'rxjs/operators';
-import { AddressType } from '../../../../../../api/notification';
 import { FormlyConstants } from '@gematik/demis-portal-core-library';
-
-const condition = (field: FormlyFieldConfig, isNotifier: boolean) => {
-  if (isNotifier) {
-    return (
-      field.parent.parent.model.submittingFacility.copyAddressCheckBox &&
-      field.parent.parent.model.notifiedPerson.currentAddressType === AddressType.SubmittingFacility
-    );
-  } else {
-    return field.parent.parent.model.notifiedPerson.currentAddressType === AddressType.SubmittingFacility;
-  }
-};
-
-export function updateCurrentAddressAfterChangeWhenSubmittingFacilityIsEnabled(field: FormlyFieldConfig, isNotifier: boolean) {
-  return field.options.fieldChanges.pipe(
-    tap(() => {
-      if (!!field.parent.parent.model.notifiedPerson?.currentAddressType && condition(field, isNotifier)) {
-        const sourceModel = { ...field.model, additionalInfo: field.parent.model.facilityInfo?.institutionName }; // address object
-        const targetField = getCurrentAddress(field.parent.parent.fieldGroup);
-        targetField?.formControl?.patchValue(sourceModel);
-      }
-    })
-  );
-}
-
-export function updateCurrentAddressInstitutionNameAfterChangeWhenSubmittingFacilityIsEnabled(field: FormlyFieldConfig) {
-  const root = field.parent.parent.parent.parent;
-  if (root.model.notifiedPerson?.currentAddressType === AddressType.SubmittingFacility) {
-    const sourceModel = field.model.institutionName;
-    const targetField = getCurrentAddress(root.fieldGroup).fieldGroup.find(field => field.id === 'currentAddressInstitutionName');
-    targetField.formControl.patchValue(sourceModel);
-  }
-}
-
-export function notifierFacilitySourceIsInvalid(sourceFacility: any, field: FormlyFieldConfig): boolean {
-  return (
-    !allPropsDefined(sourceFacility.address) ||
-    !sourceFacility.facilityInfo.institutionName ||
-    !sourceFacility.contact.firstname ||
-    !sourceFacility.contact.lastname ||
-    sourceFacility.contacts.phoneNumbers.some(phoneNumber => !phoneNumber.value) ||
-    sourceFacility.contacts.emailAddresses.some(emailAddress => !emailAddress.value) ||
-    field.parent.parent.fieldGroup.find(field => field.key === 'notifierFacility').formControl.invalid
-  );
-}
-
-function allPropsDefined<T extends object>(obj: T): obj is { [K in keyof T]: Exclude<T[K], undefined> } {
-  return Object.values(obj).every(v => v !== undefined && v !== '');
-}
 
 export function findFieldByKey(fields: FormlyFieldConfig[] | undefined, key: string): FormlyFieldConfig | undefined {
   for (const field of fields ?? []) {
@@ -81,25 +31,6 @@ export function findFieldByKey(fields: FormlyFieldConfig[] | undefined, key: str
   return undefined;
 }
 
-export function getCurrentAddress(fieldGroup: FormlyFieldConfig[]) {
-  return findFieldByKey(fieldGroup.find(field => field.key === 'notifiedPerson').fieldGroup, 'currentAddress');
-}
-
-export function copyAddress(sourceFacility: any, target: FormlyFieldConfig) {
-  target.fieldGroup
-    .find(field => field.key === 'contacts')
-    .fieldGroup.find(field => field.key === 'phoneNumbers')
-    .props.setFieldCount(sourceFacility.contacts.phoneNumbers.length);
-  target.fieldGroup
-    .find(field => field.key === 'contacts')
-    .fieldGroup.find(field => field.key === 'emailAddresses')
-    .props.setFieldCount(sourceFacility.contacts.emailAddresses.length);
-  target.formControl.patchValue(sourceFacility);
-  target.formControl.disable();
-  const departmentName = findFieldByKey(target.fieldGroup, 'departmentName');
-  departmentName.formControl.enable();
-  departmentName.focus = true;
-}
 export const requiredFieldsHintTemplate = `<p class="demis-form-required-fields-hint" role="note" aria-label="Hinweis: Felder mit Stern sind Pflichtangaben">Felder mit * sind Pflichtangaben</p>`;
 
 export const formlyRequiredFieldsHint = (): FormlyFieldConfig => ({

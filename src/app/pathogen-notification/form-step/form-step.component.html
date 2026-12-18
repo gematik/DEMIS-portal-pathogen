@@ -1,0 +1,21 @@
+@let config = inputData();
+@if (config) {
+  <app-notification-step-form
+    [title]="config.title"
+    [group]="config.group"
+    [model]="config.model()"
+    [fields]="config.fields()"
+    [sectionId]="config.sectionId ?? 'notifier-facility-section-header'"
+    [headlineId]="config.headlineId ?? 'notifier-facility-headline'"
+    (modelChanged)="config.onModelChange?.()" />
+
+  @if (config.showBack) {
+    <ng-template #actionsLeft>
+      <app-notification-step-actions side="left" />
+    </ng-template>
+  }
+
+  <ng-template #actionsRight>
+    <app-notification-step-actions side="right" [showNext]="config.showNext" />
+  </ng-template>
+}

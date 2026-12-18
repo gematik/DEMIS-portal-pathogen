@@ -16,7 +16,7 @@
  */
 
 import { EventEmitter, inject, Injectable } from '@angular/core';
-import { CodeDisplay, NotifierFacility } from '../../../api/notification';
+import { CodeDisplay } from '../../../api/notification';
 import { LocalStorageService } from '../legacy/services/local-storage.service';
 import { NotifierFacilityFormModel } from '../legacy/models/pathogen-form-model';
 
@@ -64,19 +64,10 @@ export class PathogenNotificationStorageService {
     return this.localStorageService.getItem(this.FEDERAL_STATE);
   }
 
-  setNotifierFacility(notifierFacility: NotifierFacility): void {
-    this.localStorageService.setItem(this.NOTIFIER_FACILITY, notifierFacility);
-  }
-
   setNotifierFacilityModel(notifierFacility: NotifierFacilityFormModel): void {
     this.localStorageService.setItem(this.NOTIFIER_FACILITY, notifierFacility);
   }
 
-  getNotifierFacility(): NotifierFacility {
-    return this.localStorageService.getItem(this.NOTIFIER_FACILITY);
-  }
-
-  // TODO can be replaced with getNotifierFacility with removal of FEATURE_FLAG_CORE_SIDENAV
   getNotifierFacilityModel(): NotifierFacilityFormModel {
     return this.localStorageService.getItem(this.NOTIFIER_FACILITY);
   }

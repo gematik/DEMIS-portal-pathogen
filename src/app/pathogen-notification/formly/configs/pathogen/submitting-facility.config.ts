@@ -17,29 +17,17 @@
 
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import { addressFormConfigFields } from '../../../legacy/formly/configs/reusable/address.config';
-import { AddressType, CodeDisplay } from '../../../../../api/notification';
-import {
-  copyAddress,
-  findFieldByKey,
-  formlyRequiredFieldsHint,
-  notifierFacilitySourceIsInvalid,
-  updateCurrentAddressAfterChangeWhenSubmittingFacilityIsEnabled,
-  updateCurrentAddressInstitutionNameAfterChangeWhenSubmittingFacilityIsEnabled,
-} from '../../../legacy/formly/configs/reusable/commons';
+import { CodeDisplay } from '../../../../../api/notification';
+import { formlyRequiredFieldsHint } from '../../../legacy/formly/configs/reusable/commons';
 import { FormlyConstants, formlyInputField, formlyRow } from '@gematik/demis-portal-core-library';
 import { TEXT_MAX_LENGTH } from '../../../legacy/common-utils';
 import { practitionerInfoFormConfigFields } from '../../../legacy/formly/configs/reusable/practitioner-info.config';
 import { contactsFormConfigFields } from '../../../legacy/formly/configs/reusable/contacts.config';
-import { ErrorDialogService } from '../../../services/error-dialog.service';
-import { isCoreSidenavEnabled } from '../../../utils/pathogen-notification-mapper';
 
-export const submittingFacilityFields = (
-  countryCodeDisplays: CodeDisplay[],
-  dialogService: ErrorDialogService,
-  onCopyAddressChange?: (field: FormlyFieldConfig) => void
-): FormlyFieldConfig[] => {
-  let isResettingCheckbox = false;
+export const COPY_ADDRESS_APPLIED_ANNOUNCEMENT = 'Daten aus „Meldende Person“ übernommen.';
+export const COPY_ADDRESS_REMOVED_ANNOUNCEMENT = 'Übernommene Daten entfernt.';
 
+export const submittingFacilityFields = (countryCodeDisplays: CodeDisplay[], onCopyAddressChange?: (field: FormlyFieldConfig) => void): FormlyFieldConfig[] => {
   return [
     formlyRequiredFieldsHint(),
     {
@@ -56,36 +44,7 @@ export const submittingFacilityFields = (
         label: 'Einrichtung und Ansprechperson aus Formularbereich "Meldende Person" übernehmen',
         required: false,
         change: field => {
-          if (isCoreSidenavEnabled()) {
-            // necessary for starting copy and data removal functions in pathogen-notification.service
-            onCopyAddressChange?.(field);
-            return;
-          }
-
-          // guard against programmatic reset when validation fails
-          if (isResettingCheckbox) {
-            isResettingCheckbox = false;
-            return;
-          }
-
-          const root = field.parent.parent;
-          const notifierFacilitySource = root.model.notifierFacility;
-          if (field.formControl.value) {
-            if (notifierFacilitySourceIsInvalid(notifierFacilitySource, field)) {
-              isResettingCheckbox = true;
-              field.formControl.setValue(false);
-              dialogService.showBasicClosableErrorDialog(
-                'Bitte geben Sie die Daten für die Meldende Person zunächst vollständig an.',
-                'Fehler bei der Auswahl'
-              );
-            } else {
-              copyAddress(notifierFacilitySource, field.parent);
-              field.parent.fieldGroup.find(field => field.key === 'facilityInfo').fieldGroup[1].fieldGroup[0].formControl.enable();
-              field.formControl.enable();
-            }
-          } else {
-            resetAllFields(field, root);
-          }
+          onCopyAddressChange?.(field);
         },
       },
     },
@@ -101,11 +60,6 @@ export const submittingFacilityFields = (
               label: 'Name der Einrichtung',
               maxLength: TEXT_MAX_LENGTH,
               required: true,
-              change: field => {
-                if (!isCoreSidenavEnabled()) {
-                  updateCurrentAddressInstitutionNameAfterChangeWhenSubmittingFacilityIsEnabled(field);
-                }
-              },
             },
           }),
         ]),
@@ -130,12 +84,6 @@ export const submittingFacilityFields = (
       key: 'address',
       fieldGroupClassName: FormlyConstants.ROW,
       fieldGroup: addressFormConfigFields(countryCodeDisplays, true, true),
-      // recognizes any change in submitting Facility address  to make sure that the address is copied correctly
-      hooks: {
-        onInit: field => {
-          return !isCoreSidenavEnabled() ? updateCurrentAddressAfterChangeWhenSubmittingFacilityIsEnabled(field, false) : null;
-        },
-      },
     },
     {
       className: '',
@@ -146,31 +94,3 @@ export const submittingFacilityFields = (
     ...contactsFormConfigFields(true),
   ];
 };
-
-function resetAndAddRepeatFields(submittingFacilityFieldGroups: FormlyFieldConfig[]) {
-  const phoneNumberFields = submittingFacilityFieldGroups.find(field => field.key === 'contacts').fieldGroup.find(field => field.key === 'phoneNumbers');
-  const emailAddressesFields = submittingFacilityFieldGroups.find(field => field.key === 'contacts').fieldGroup.find(field => field.key === 'emailAddresses');
-  phoneNumberFields.props.setFieldCount(1, true);
-  emailAddressesFields.props.setFieldCount(1, true);
-  emailAddressesFields.fieldGroup[0].fieldGroup[0].formControl.setValue('email');
-  phoneNumberFields.fieldGroup[0].fieldGroup[0].formControl.setValue('phone');
-}
-
-function resetAllFields(field: FormlyFieldConfig, root: FormlyFieldConfig) {
-  const submittingFacility = field.parent;
-  const submittingFacilityFieldGroups = submittingFacility.fieldGroup;
-  // DEMIS-2674: Manual field reset because standard reset() fails after clipboard/hexhex input
-  findFieldByKey(submittingFacilityFieldGroups, 'institutionName').formControl.reset(null);
-  const submittingFacilityAddressField = submittingFacilityFieldGroups.find(field => field.key === 'address');
-  submittingFacilityAddressField.formControl.reset(null);
-  submittingFacilityAddressField.fieldGroup.find(field => field.key === 'country').formControl.setValue('DE');
-
-  submittingFacilityFieldGroups.find(field => field.key === 'contact').formControl.reset(null);
-
-  resetAndAddRepeatFields(submittingFacilityFieldGroups);
-
-  field.parent.formControl.enable();
-  if (root.model.notifiedPerson.currentAddressType === AddressType.SubmittingFacility) {
-    root.formControl.get('notifiedPerson.currentAddressType').reset();
-  }
-}

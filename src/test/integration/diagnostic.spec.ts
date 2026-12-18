@@ -56,25 +56,17 @@ import { MatInputHarness } from '@angular/material/input/testing';
 import { MethodPathogenDTO } from '../../api/notification';
 import { RESULT_OPTION_LIST } from '../../app/pathogen-notification/legacy/formly-options-lists';
 import { MatExpansionPanelHarness } from '@angular/material/expansion/testing';
-import {
-  buildMock,
-  IntegrationFixture,
-  setupCoreSidenavIntegrationTests,
-  setupIntegrationTests,
-  switchToIntegrationPage,
-  useTemporaryProductionMode,
-} from './base';
+import { buildMock, IntegrationFixture, setupIntegrationTests, switchToIntegrationPage, useTemporaryProductionMode } from './base';
 import { NotificationType } from '../../app/pathogen-notification/common/routing-helper';
 import ResultEnum = MethodPathogenDTO.ResultEnum;
 
-describe.each([false, true])('Pathogen - Diagnostic Integration Tests (FEATURE_FLAG_CORE_SIDENAV: %s)', featureFlagCoreSidenav => {
+describe('Pathogen - Diagnostic Integration Tests', () => {
   let loader: HarnessLoader;
   let fixture: IntegrationFixture;
 
   let fetchCountryCodeDisplaysSpy: Mock;
   let fetchFederalStateCodeDisplaysSpy: Mock;
   let fetchPathogenCodeDisplaysByTypeAndStateSpy: Mock;
-  let getNotifierFacilitySpy: Mock;
   let fetchDiagnosticsBasedOnPathogenSelectionSpy: Mock;
   let getSelectedPathogenCodeDisplaySpy: Mock;
 
@@ -99,9 +91,9 @@ describe.each([false, true])('Pathogen - Diagnostic Integration Tests (FEATURE_F
     });
   };
 
-  beforeEach(async () => await buildMock(true, NotificationType.NominalNotification7_1, featureFlagCoreSidenav));
+  beforeEach(async () => await buildMock(true, NotificationType.NominalNotification7_1));
   beforeEach(async () => {
-    const result = featureFlagCoreSidenav ? setupCoreSidenavIntegrationTests() : setupIntegrationTests();
+    const result = setupIntegrationTests();
 
     fixture = result.fixture;
     loader = result.loader;
@@ -109,7 +101,6 @@ describe.each([false, true])('Pathogen - Diagnostic Integration Tests (FEATURE_F
     fetchCountryCodeDisplaysSpy = TestBed.inject(FhirPathogenNotificationService).fetchCountryCodeDisplays as Mock;
     fetchFederalStateCodeDisplaysSpy = TestBed.inject(FhirPathogenNotificationService).fetchFederalStateCodeDisplays as Mock;
     fetchPathogenCodeDisplaysByTypeAndStateSpy = TestBed.inject(FhirPathogenNotificationService).fetchPathogenCodeDisplaysByTypeAndState as Mock;
-    getNotifierFacilitySpy = TestBed.inject(PathogenNotificationStorageService).getNotifierFacility as Mock;
     getSelectedPathogenCodeDisplaySpy = TestBed.inject(PathogenNotificationStorageService).getSelectedPathogenCodeDisplay as Mock;
     fetchDiagnosticsBasedOnPathogenSelectionSpy = TestBed.inject(FhirPathogenNotificationService).fetchDiagnosticsBasedOnPathogenSelection as Mock;
     setSelectedPathogenCodeDisplay(null);

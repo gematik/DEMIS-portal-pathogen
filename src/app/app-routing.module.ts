@@ -19,28 +19,28 @@ import { HashLocationStrategy, LocationStrategy } from '@angular/common';
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { allowedRoutes } from './pathogen-notification/common/routing-helper';
-import { WrapperComponent } from './wrapper/wrapper.component';
+import { PathogenNotificationComponent } from './pathogen-notification/pathogen-notification.component';
 
 const routes: Routes = [
   {
     path: allowedRoutes.nominal,
-    component: WrapperComponent,
+    component: PathogenNotificationComponent,
   },
   {
     path: allowedRoutes.followUp,
-    component: WrapperComponent,
+    component: PathogenNotificationComponent,
   },
   {
     path: allowedRoutes.nonNominal,
-    component: WrapperComponent,
+    component: PathogenNotificationComponent,
   },
   {
     path: allowedRoutes.anonymous,
-    component: WrapperComponent,
+    component: PathogenNotificationComponent,
   },
   {
     path: '**',
-    component: WrapperComponent,
+    component: PathogenNotificationComponent,
   },
 ];
 
