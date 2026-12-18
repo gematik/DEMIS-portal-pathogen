@@ -41,7 +41,10 @@ export const pathogenSpecimenFields = (
   return [
     {
       className: FormlyConstants.LAYOUT_HEADER,
-      template: PathogenFormInfos.insertAllKnownInfosToFulfillReportingObligation + `<h2>${pathogenHeader}</h2><h3>${pathogenSubheader}</h3>`,
+      template:
+        PathogenFormInfos.insertAllKnownInfosToFulfillReportingObligation +
+        `<h2>${pathogenHeader}</h2>` +
+        (pathogenSubheader?.trim() ? `<h3>${pathogenSubheader}</h3>` : ''),
       key: 'diagnosticInfoWrapper',
     },
     formlyRequiredFieldsHint(),
@@ -63,6 +66,7 @@ export const pathogenSpecimenFields = (
       type: 'repeat',
       props: {
         addText: 'Weitere Probe hinzufügen',
+        itemLabel: 'Probe',
         keepLastItem: true,
         isDiagnostic: true,
         id: 'addSpecimen',

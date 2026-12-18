@@ -16,23 +16,23 @@
  */
 
 import { beforeEach, describe, expect, it } from 'vitest';
-import { buildMock, IntegrationFixture, mainConfig, setupCoreSidenavIntegrationTests, setupIntegrationTests } from './base';
+import { buildMock, IntegrationFixture, mainConfig, setupIntegrationTests } from './base';
 import { HarnessLoader } from '@angular/cdk/testing';
 import { switchToPage } from '../shared/test-utils';
 import { NotificationType } from '../../app/pathogen-notification/common/routing-helper';
 
-describe.each([false, true])('Pathogen - Nonnominal Integration Tests (FEATURE_FLAG_CORE_SIDENAV: %s)', featureFlagCoreSidenav => {
+describe('Pathogen - Nonnominal Integration Tests', () => {
   let loader: HarnessLoader;
   let fixture: IntegrationFixture;
 
-  beforeEach(() => buildMock(true, NotificationType.NonNominalNotification7_3, featureFlagCoreSidenav));
+  beforeEach(() => buildMock(true, NotificationType.NonNominalNotification7_3));
 
   beforeEach(async () => {
     const config = {
       ...mainConfig,
       featureFlags: { ...mainConfig.featureFlags, FEATURE_FLAG_NON_NOMINAL_NOTIFICATION: true },
     };
-    const result = featureFlagCoreSidenav ? setupCoreSidenavIntegrationTests(config) : setupIntegrationTests(config);
+    const result = setupIntegrationTests(config);
 
     fixture = result.fixture;
     loader = result.loader;
@@ -42,7 +42,7 @@ describe.each([false, true])('Pathogen - Nonnominal Integration Tests (FEATURE_F
 
   it('should create', () => {
     expect(fixture.componentInstance).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('app-pathogen-notification-new') !== null).toBe(featureFlagCoreSidenav);
+    expect(fixture.nativeElement.querySelector('app-pathogen-notification') !== null).toBe(true);
   });
 
   it('should show 7.3 header', () => {

@@ -22,10 +22,9 @@ import { NotificationType } from '../../../common/routing-helper';
 import { applyFilter, selectNotificationCategoryFields } from './select-notification-category.config';
 import { environment } from 'src/environments/environment';
 import { validateUUID } from '../../../legacy/notification-form-validation-module';
-import ReportStatusEnum = NotificationLaboratoryCategory.ReportStatusEnum;
-import NotificationIdReferenceEnum = NotificationLaboratoryCategory.NotificationIdReferenceEnum;
 import { mainConfig } from '../../../../../test/integration/base';
 import { findFieldByKey } from '../../../legacy/formly/configs/reusable/commons';
+import NotificationIdReferenceEnum = NotificationLaboratoryCategory.NotificationIdReferenceEnum;
 
 describe('selectNotificationCategoryFields', () => {
   const federalStateCodeDisplays = [
@@ -81,7 +80,7 @@ describe('selectNotificationCategoryFields', () => {
     });
 
     it('should use a filterable select for notifiablePathogen with the filterable pathogen flag', () => {
-      environment.pathogenConfig.featureFlags = { FEATURE_FLAG_CORE_SIDENAV: true, FEATURE_FLAG_FILTERABLE_PATHOGEN: true };
+      environment.pathogenConfig.featureFlags = { FEATURE_FLAG_FILTERABLE_PATHOGEN: true };
       const pathogenOptions = [{ code: 'invp', display: 'Influenza' }];
       const fields = selectNotificationCategoryFields(
         federalStateCodeDisplays,
@@ -577,19 +576,6 @@ function findFieldWithTemplateExpression(fields: FormlyFieldConfig[]): FormlyFie
     }
     if (field.fieldGroup) {
       const found = findFieldWithTemplateExpression(field.fieldGroup);
-      if (found) return found;
-    }
-  }
-  return undefined;
-}
-
-function findFieldWithStaticTemplate(fields: FormlyFieldConfig[], containing: string): FormlyFieldConfig | undefined {
-  for (const field of fields) {
-    if (typeof field.template === 'string' && field.template.includes(containing)) {
-      return field;
-    }
-    if (field.fieldGroup) {
-      const found = findFieldWithStaticTemplate(field.fieldGroup, containing);
       if (found) return found;
     }
   }

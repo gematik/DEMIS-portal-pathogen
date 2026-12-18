@@ -17,30 +17,26 @@
 
 import { getFhirPathogenNotificationService, getRouter, overrides, setSelectedPathogenCodeDisplay } from '../shared/test-setup-utils';
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { MockBuilder, MockedComponentFixture, MockProvider, MockRender } from 'ng-mocks';
 import { FhirPathogenNotificationService } from '../../app/pathogen-notification/services/fhir-pathogen-notification.service';
 import { PathogenNotificationStorageService } from '../../app/pathogen-notification/services/pathogen-notification-storage.service';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ClipboardDataService } from '../../app/pathogen-notification/services/clipboard-data.service';
 import { environment } from '../../environments/environment';
-import { PathogenNotificationComponent } from '../../app/pathogen-notification/pathogen-notification.component';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
-import { HarnessLoader } from '@angular/cdk/testing';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
-import { ChangeDetectorRef, enableProdMode } from '@angular/core';
+import { ChangeDetectorRef, Component, enableProdMode } from '@angular/core';
 import { NGXLogger } from 'ngx-logger';
-import { FormWrapperComponent } from '../../app/pathogen-notification/components/form-wrapper/form-wrapper.component';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { FormlyModule } from '@ngx-formly/core';
-import { SideNavigationWrapperComponent } from '../../app/pathogen-notification/components/side-navigation-wrapper/side-navigation-wrapper.component';
-import { SideNavigationStepperComponent } from '../../app/pathogen-notification/components/side-navigation-stepper/side-navigation-stepper.component';
 import { FormlyMaterialModule } from '@ngx-formly/material';
 import { MatStepperModule } from '@angular/material/stepper';
 import {
+  DeepMergeService,
   FollowUpMixedCodesService,
   FollowUpNotificationIdService,
-  DeepMergeService,
   LOGGER_CONFIG_FOR_DEV,
   MaxHeightContentContainerComponent,
   MessageDialogService,
@@ -68,23 +64,16 @@ import { AutocompleteTypeComponent } from '../../app/pathogen-notification/legac
 import { RepeatComponent } from '../../app/pathogen-notification/legacy/formly/types/repeat/repeat.component';
 import { ExpansionPanelWrapperComponent } from '../../app/pathogen-notification/legacy/formly/wrappers/expansion-panel-wrapper/expansion-panel.wrapper';
 import { ValidationWrapperComponent } from '../../app/pathogen-notification/legacy/formly/wrappers/validation-wrapper/validation-wrapper.component';
-import { ContactTypePipe } from '../../app/pathogen-notification/legacy/pipes/contact-type.pipe';
-import { DateFormatPipe } from '../../app/pathogen-notification/legacy/pipes/date-format.pipe';
-import { StringFormatPipe } from '../../app/pathogen-notification/legacy/pipes/string-format.pipe';
 import { PathogenFormlyConfig } from '../../app/pathogen-notification/formly/configs/formly-app-config';
 import { NotificationFormValidationConfig } from '../../app/pathogen-notification/legacy/notification-form-validation-module';
 import { PathogenFormValidationConfig } from '../../app/pathogen-notification/common/pathogen-formly-validation-module';
 import { ErrorDialogService } from '../../app/pathogen-notification/services/error-dialog.service';
-import { WrapperComponent } from '../../app/wrapper/wrapper.component';
-import { PathogenNotificationNewComponent } from '../../app/pathogen-notification-new/pathogen-notification-new.component';
-import { PathogenNotificationService } from '../../app/pathogen-notification-new/pathogen-notification.service';
-import { PathogenNotificationPrefillService } from '../../app/pathogen-notification-new/pathogen-notification-prefill.service';
-import { NotifierFacilityComponent } from '../../app/pathogen-notification-new/notifier-facility/notifier-facility.component';
-import { SubmittingFacilityComponent } from '../../app/pathogen-notification-new/submitting-facility/submitting-facility.component';
-import { NotifiedPersonComponent } from '../../app/pathogen-notification-new/notified-person/notified-person.component';
-import { NotificationCategoryComponent } from '../../app/pathogen-notification-new/notification-category/notification-category.component';
-import { PathogenDiagnosticComponent } from '../../app/pathogen-notification-new/pathogen-diagnostic/pathogen-diagnostic.component';
-import { NotificationStepFormComponent } from '../../app/pathogen-notification-new/notification-step-form/notification-step-form.component';
+import { PathogenNotificationComponent } from '../../app/pathogen-notification/pathogen-notification.component';
+import { PathogenNotificationService } from '../../app/pathogen-notification/pathogen-notification.service';
+import { PathogenNotificationPrefillService } from '../../app/pathogen-notification/pathogen-notification-prefill.service';
+import { FormStepComponent } from '../../app/pathogen-notification/form-step/form-step.component';
+import { NotificationCategoryComponent } from '../../app/pathogen-notification/notification-category/notification-category.component';
+import { NotificationStepFormComponent } from '../../app/pathogen-notification/notification-step-form/notification-step-form.component';
 import { TEST_DATA } from '../shared/test-data';
 import { AddressType, ContactPointInfo, PractitionerInfo } from '../../api/notification';
 import { NotifierFacilityFormModel } from '../../app/pathogen-notification/legacy/models/pathogen-form-model';
@@ -111,7 +100,6 @@ export const mainConfig: typeof environment.pathogenConfig = {
     FEATURE_FLAG_NON_NOMINAL_NOTIFICATION: true,
     FEATURE_FLAG_ANONYMOUS_NOTIFICATION: true,
     FEATURE_FLAG_FOLLOW_UP_7_3: true,
-    FEATURE_FLAG_CORE_SIDENAV: false,
   },
   gatewayPaths: {
     pathogen: '/notification/pathogen',
@@ -127,9 +115,14 @@ export const mainConfig: typeof environment.pathogenConfig = {
   production: false,
 };
 
-export function buildMock(activatedRoute = false, notificationType: NotificationType = NotificationType.NominalNotification7_1, coreSidenav = false) {
+// Host as mock target: the real component is kept explicitly, so its own providers (provideStepNavigation()) are not mocked
+@Component({ selector: 'app-integration-test-host', imports: [PathogenNotificationComponent], template: '<app-pathogen-notification />' })
+class IntegrationTestHostComponent {}
+
+export function buildMock(activatedRoute = false, notificationType: NotificationType = NotificationType.NominalNotification7_1) {
   const needsNoFederalStates = notificationType !== NotificationType.NominalNotification7_1;
-  const builder = MockBuilder(coreSidenav ? WrapperComponent : PathogenNotificationComponent)
+  const builder = MockBuilder(IntegrationTestHostComponent)
+    .keep(PathogenNotificationComponent)
     .keep(
       RouterModule.forRoot([
         {
@@ -150,9 +143,6 @@ export function buildMock(activatedRoute = false, notificationType: Notification
     .keep(MatSidenavModule)
     .keep(MatTabsModule)
     .keep(MatToolbarModule)
-    .keep(DateFormatPipe)
-    .keep(ContactTypePipe)
-    .keep(StringFormatPipe)
     .keep(RepeatComponent)
     .keep(AutocompleteTypeComponent)
     .keep(ExpansionPanelWrapperComponent)
@@ -162,9 +152,9 @@ export function buildMock(activatedRoute = false, notificationType: Notification
     .keep(FavoritesAddComponent)
     .keep(PasteBoxComponent)
     .provide({ provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } })
+    .provide({ provide: LiveAnnouncer, useValue: { announce: vi.fn().mockResolvedValue(undefined) } })
     .keep(MatIconTestingModule)
     .mock(NGXLogger)
-    .keep(FormWrapperComponent)
     .keep(ReactiveFormsModule)
     .keep(MatStepperModule)
     .keep(MatProgressSpinnerModule)
@@ -178,8 +168,6 @@ export function buildMock(activatedRoute = false, notificationType: Notification
         extras: NotificationFormValidationConfig.extras,
       })
     )
-    .keep(SideNavigationWrapperComponent)
-    .keep(SideNavigationStepperComponent)
     .keep(MaxHeightContentContainerComponent)
     .keep(MessageDialogService)
     .keep(ErrorDialogService)
@@ -188,49 +176,37 @@ export function buildMock(activatedRoute = false, notificationType: Notification
     .keep(FormlyMaterialModule)
     .provide(MockProvider(ChangeDetectorRef))
     .provide(MockProvider(FhirPathogenNotificationService, getFhirPathogenNotificationService(needsNoFederalStates)))
-    .provide(
-      MockProvider(PathogenNotificationStorageService, {
-        ...overrides.pathogenNotificationStorageService,
-        getNotifierFacility: vi.fn().mockImplementation(() => structuredClone(TEST_DATA.notifierFacility)),
-      })
-    )
     .provide(provideHttpClient(withInterceptorsFromDi()))
     .provide(ClipboardDataService);
 
-  if (coreSidenav) {
-    builder
-      .keep(PathogenNotificationNewComponent)
-      .keep(SideNavigationComponent)
-      .keep(NotifierFacilityComponent)
-      .keep(SubmittingFacilityComponent)
-      .keep(NotifiedPersonComponent)
-      .keep(NotificationCategoryComponent)
-      .keep(PathogenDiagnosticComponent)
-      .keep(NotificationStepFormComponent)
-      .keep(PathogenNotificationService)
-      .keep(PathogenNotificationPrefillService)
-      .keep(DeepMergeService)
-      .provide(
-        MockProvider(PathogenNotificationStorageService, {
-          ...overrides.pathogenNotificationStorageService,
-          getNotifierFacilityModel: (): NotifierFacilityFormModel => {
-            const notifier = structuredClone(TEST_DATA.notifierFacility);
-            return {
-              ...notifier,
-              address: { ...notifier.address, addressType: AddressType.Current },
-              contact: { ...notifier.contact, salutation: PractitionerInfo.SalutationEnum.Mr },
-              contacts: {
-                phoneNumbers: notifier.contacts.phoneNumbers.map(contact => ({ ...contact, contactType: ContactPointInfo.ContactTypeEnum.Phone })),
-                emailAddresses: notifier.contacts.emailAddresses.map(contact => ({ ...contact, contactType: ContactPointInfo.ContactTypeEnum.Email })),
-              },
-            };
-          },
-          getFavorites: () => [],
-          setSelectedPathogenCodeDisplay,
-          removeSelectedPathogenCodeDisplay: () => setSelectedPathogenCodeDisplay(undefined),
-        })
-      );
-  }
+  builder
+    .keep(SideNavigationComponent)
+    .keep(FormStepComponent)
+    .keep(NotificationCategoryComponent)
+    .keep(NotificationStepFormComponent)
+    .keep(PathogenNotificationService)
+    .keep(PathogenNotificationPrefillService)
+    .keep(DeepMergeService)
+    .provide(
+      MockProvider(PathogenNotificationStorageService, {
+        ...overrides.pathogenNotificationStorageService,
+        getNotifierFacilityModel: (): NotifierFacilityFormModel => {
+          const notifier = structuredClone(TEST_DATA.notifierFacility);
+          return {
+            ...notifier,
+            address: { ...notifier.address, addressType: AddressType.Current },
+            contact: { ...notifier.contact, salutation: PractitionerInfo.SalutationEnum.Mr },
+            contacts: {
+              phoneNumbers: notifier.contacts.phoneNumbers.map(contact => ({ ...contact, contactType: ContactPointInfo.ContactTypeEnum.Phone })),
+              emailAddresses: notifier.contacts.emailAddresses.map(contact => ({ ...contact, contactType: ContactPointInfo.ContactTypeEnum.Email })),
+            },
+          };
+        },
+        getFavorites: () => [],
+        setSelectedPathogenCodeDisplay,
+        removeSelectedPathogenCodeDisplay: () => setSelectedPathogenCodeDisplay(undefined),
+      })
+    );
 
   if (notificationType === NotificationType.FollowUpNotification7_1) {
     builder.provide(MockProvider(Router, getRouter(allowedRoutes.followUp)));
@@ -249,39 +225,19 @@ export function buildMock(activatedRoute = false, notificationType: Notification
   return builder;
 }
 
-let component: PathogenNotificationComponent;
-let fixture: MockedComponentFixture<PathogenNotificationComponent>;
-let loader: HarnessLoader;
-
 export function setupIntegrationTests(customPathogenConfig?: any) {
   environment.pathogenConfig = customPathogenConfig ?? mainConfig;
-  fixture = MockRender(PathogenNotificationComponent);
-  component = fixture.point.componentInstance;
-  loader = TestbedHarnessEnvironment.loader(fixture);
-  fixture.detectChanges();
-  return {
-    fixture: fixture,
-    component: component,
-    loader: loader,
-  };
-}
-
-export function setupCoreSidenavIntegrationTests(config = mainConfig) {
-  environment.pathogenConfig = {
-    ...config,
-    featureFlags: { ...config.featureFlags, FEATURE_FLAG_CORE_SIDENAV: true },
-  };
-  const fixture = MockRender(WrapperComponent);
+  const fixture = MockRender(IntegrationTestHostComponent) as unknown as MockedComponentFixture<PathogenNotificationComponent>;
+  const component = fixture.debugElement.query(By.directive(PathogenNotificationComponent)).componentInstance as PathogenNotificationComponent;
   const loader = TestbedHarnessEnvironment.loader(fixture);
   fixture.detectChanges();
-  expect(fixture.debugElement.query(By.directive(PathogenNotificationNewComponent))).not.toBeNull();
-  return { fixture, loader };
+  return { fixture, component, loader };
 }
 
-export type IntegrationFixture = MockedComponentFixture<PathogenNotificationComponent | WrapperComponent>;
+export type IntegrationFixture = MockedComponentFixture<PathogenNotificationComponent>;
 
 export async function switchToIntegrationPage(pageNumber: number, fixture: IntegrationFixture) {
-  const coreComponent = fixture.debugElement.query(By.directive(PathogenNotificationNewComponent));
+  const coreComponent = fixture.debugElement.query(By.directive(PathogenNotificationComponent));
   if (coreComponent) {
     const navigation = coreComponent.injector.get(StepNavigation);
     navigation.goToStep(pageNumber - 1);

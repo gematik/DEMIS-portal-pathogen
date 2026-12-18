@@ -16,7 +16,12 @@
  */
 
 import { CodeDisplay, ContactPointInfo } from '../../../../api/notification';
+import { CURRENT_ADDRESS_TYPE_OPTION_LIST, RESIDENCE_ADDRESS_TYPE_OPTION_LIST } from '../../legacy/formly-options-lists';
 import { findCodeDisplayByCodeValue, formatCodeDisplayToDisplay, germanToIsoFormat, parseGender, parseSalutation } from '../../legacy/common-utils';
+
+// Fields with a fixed option list ignore clipboard values that are not one of the options
+export const ifValidOption = (options: { value: string }[], value: string, toModel: (value: string) => object): object =>
+  options.some(option => option.value === value) ? toModel(value) : {};
 
 export type ClipboardRules = Record<string, (key: string, partialModel: any) => any | Promise<any>>;
 
@@ -138,13 +143,13 @@ export const NOMINAL_PERSON_RULES: ClipboardRules = {
   'P.email': (value, model) => getNotifiedPersonContactEmail(value, model),
   'P.phone2': (value, model) => getNotifiedPersonContactsPhone(value, model),
   'P.email2': (value, model) => getNotifiedPersonContactEmail(value, model),
-  'P.r.type': value => ({ notifiedPerson: { residenceAddress: { addressType: value } } }),
+  'P.r.type': value => ifValidOption(RESIDENCE_ADDRESS_TYPE_OPTION_LIST, value, addressType => ({ notifiedPerson: { residenceAddress: { addressType } } })),
   'P.r.street': value => ({ notifiedPerson: { residenceAddress: { street: value } } }),
   'P.r.houseNumber': value => ({ notifiedPerson: { residenceAddress: { houseNumber: value } } }),
   'P.r.zip': value => ({ notifiedPerson: { residenceAddress: { zip: value } } }),
   'P.r.city': value => ({ notifiedPerson: { residenceAddress: { city: value } } }),
   'P.r.country': value => ({ notifiedPerson: { residenceAddress: { country: value } } }),
-  'P.c.type': value => ({ notifiedPerson: { currentAddress: { addressType: value } } }),
+  'P.c.type': value => ifValidOption(CURRENT_ADDRESS_TYPE_OPTION_LIST, value, addressType => ({ notifiedPerson: { currentAddress: { addressType } } })),
   'P.c.name': value => ({ notifiedPerson: { currentAddress: { additionalInfo: value } } }),
   'P.c.street': value => ({ notifiedPerson: { currentAddress: { street: value } } }),
   'P.c.houseNumber': value => ({ notifiedPerson: { currentAddress: { houseNumber: value } } }),

@@ -15,8 +15,9 @@
     find details in the "Readme" file.
  */
 
+import { LiveAnnouncer } from '@angular/cdk/a11y';
+import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
-import { PathogenNotificationComponent } from '../../app/pathogen-notification/pathogen-notification.component';
 import { MockedComponentFixture } from 'ng-mocks';
 import { getHtmlButtonElement } from '../shared/html-element-utils';
 import { getButton, getCheckbox, getDialog, getInput, getStepper } from '../shared/material-harness-utils';
@@ -63,18 +64,17 @@ import {
 import { TEST_PARAMETER_SET_NOTIFIER, TEST_PARAMETER_VALIDATION } from '../shared/test-data';
 import { TEST_FACILITY } from '../shared/test-objects';
 import { lastValueFrom, of } from 'rxjs';
-import { buildMock, setupCoreSidenavIntegrationTests, setupIntegrationTests } from './base';
-import { WrapperComponent } from '../../app/wrapper/wrapper.component';
+import { buildMock, setupIntegrationTests } from './base';
 import { NotificationType } from '../../app/pathogen-notification/common/routing-helper';
+import { PathogenNotificationComponent } from '../../app/pathogen-notification/pathogen-notification.component';
 
-describe.each([false, true])('Pathogen - Integration Tests (FEATURE_FLAG_CORE_SIDENAV: %s)', (featureFlagCoreSidenav: boolean) => {
+describe('Pathogen - Integration Tests', () => {
   let loader: HarnessLoader;
-  let fixture: MockedComponentFixture<PathogenNotificationComponent | WrapperComponent>;
+  let fixture: MockedComponentFixture<PathogenNotificationComponent>;
 
   let fetchCountryCodeDisplaysSpy: Mock;
   let fetchFederalStateCodeDisplaysSpy: Mock;
   let fetchPathogenCodeDisplaysByTypeAndStateSpy: Mock;
-  let getNotifierFacilitySpy: Mock;
   let fetchDiagnosticsBasedOnPathogenSelectionSpy: Mock;
   let getSelectedPathogenCodeDisplaySpy: Mock;
 
@@ -101,10 +101,10 @@ describe.each([false, true])('Pathogen - Integration Tests (FEATURE_FLAG_CORE_SI
     });
   };
 
-  beforeEach(async () => await buildMock(false, NotificationType.NominalNotification7_1, featureFlagCoreSidenav));
+  beforeEach(async () => await buildMock(false, NotificationType.NominalNotification7_1));
 
   beforeEach(async () => {
-    const result = featureFlagCoreSidenav ? setupCoreSidenavIntegrationTests() : setupIntegrationTests();
+    const result = setupIntegrationTests();
     fixture = result.fixture;
     loader = result.loader;
     fixture.detectChanges();
@@ -114,17 +114,13 @@ describe.each([false, true])('Pathogen - Integration Tests (FEATURE_FLAG_CORE_SI
   it('should show 7.1 header', async () => {
     const textContent = fixture.nativeElement.textContent;
     expect(textContent.includes('Erregernachweis (§ 7.1)')).toBe(true);
-    expect(fixture.nativeElement.querySelector('app-pathogen-notification-new') !== null).toBe(featureFlagCoreSidenav);
+    expect(fixture.nativeElement.querySelector('app-pathogen-notification') !== null).toBe(true);
   });
 
   it('should not send, when nothing is inserted', async () => {
     const submitButton = getHtmlButtonElement(fixture.nativeElement, '#btn-send-notification');
     expect(submitButton).toBeTruthy();
-    if (featureFlagCoreSidenav) {
-      expect(submitButton.getAttribute('aria-disabled')).toBe('true');
-    } else {
-      expect(submitButton.disabled).toBe(true);
-    }
+    expect(submitButton.getAttribute('aria-disabled')).toBe('true');
   });
 
   it('should switch to next formular when clicking nextButton', async () => {
@@ -236,7 +232,9 @@ describe.each([false, true])('Pathogen - Integration Tests (FEATURE_FLAG_CORE_SI
       });
 
       it('should reset all values when checkbox is unchecked', async () => {
+        const announceSpy = TestBed.inject(LiveAnnouncer).announce;
         await setCheckboxTo(true, FIELD_COPY_ADDRESS, fixture, loader);
+        expect(announceSpy).toHaveBeenCalledWith('Daten aus „Meldende Person“ übernommen.', 'polite');
 
         const facilityNameInput = await getInput(loader, `#${FIELD_INSTITUTIONAME}`);
         expect(await facilityNameInput.getValue()).toBe(NOTIFIER_VALUE_INSTITUTION_NAME);
@@ -246,6 +244,7 @@ describe.each([false, true])('Pathogen - Integration Tests (FEATURE_FLAG_CORE_SI
 
         await setCheckboxTo(false, FIELD_COPY_ADDRESS, fixture, loader);
 
+        expect(announceSpy).toHaveBeenCalledWith('Übernommene Daten entfernt.', 'polite');
         expect(await facilityNameInput.getValue()).toBe(VALUE_EMPTY);
         expect(await facilityAddressInput.getValue()).toBe(VALUE_EMPTY);
       });
@@ -302,7 +301,7 @@ describe.each([false, true])('Pathogen - Integration Tests (FEATURE_FLAG_CORE_SI
         vi.spyOn(window.navigator.clipboard, 'readText').mockReturnValue(p);
         vi.spyOn(window.navigator.clipboard, 'writeText').mockResolvedValue(undefined);
         await (await getButton(loader, ADD_BUTTON_CLIPBOARD)).click();
-        fixture.detectChanges();
+        await waitForStability(fixture);
         expect(await facilitynameInput.getValue()).toBe('Ein Name');
 
         await setCheckboxTo(true, FIELD_COPY_ADDRESS, fixture, loader);

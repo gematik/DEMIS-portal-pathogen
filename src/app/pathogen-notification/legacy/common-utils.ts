@@ -32,8 +32,6 @@ registerLocaleData(localeDe, LOCALE_ID_DE, localeDeExtra);
 /*** format: yyyy-MM-dd ***/
 export const DATE_FORMAT = 'yyyy-MM-dd';
 
-/*** format: dd.MM.yyyy ***/
-export const UI_DATE_FORMAT_GER = 'TT.MM.JJJJ';
 /*** format: dd.LL.yyyy ***/
 export const UI_LUXON_DATE_FORMAT = 'dd.LL.yyyy';
 /*** code: DE ***/

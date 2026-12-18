@@ -15,242 +15,199 @@
     find details in the "Readme" file.
  */
 
-import { beforeEach, describe, expect, it, type Mock, type MockedObject, vi } from 'vitest';
-import { TestBed } from '@angular/core/testing';
+import { Component, input } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FormGroup } from '@angular/forms';
+import { By } from '@angular/platform-browser';
+import { Router } from '@angular/router';
+import { MaxHeightContentContainerComponent, ProcessStep, SideNavigationComponent, StepContent } from '@gematik/demis-portal-core-library';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { environment } from '../../environments/environment';
+import { allowedRoutes, NotificationType } from './common/routing-helper';
+import { FormStepComponent } from './form-step/form-step.component';
+import { NotificationCategoryComponent } from './notification-category/notification-category.component';
 import { PathogenNotificationComponent } from './pathogen-notification.component';
-import { FhirPathogenNotificationService } from './services/fhir-pathogen-notification.service';
-import { of, throwError } from 'rxjs';
-import { PathogenNotificationStorageService } from './services/pathogen-notification-storage.service';
-import { TEST_DATA } from '../../test/shared/test-data';
-import { HarnessLoader } from '@angular/cdk/testing';
-import { MockedComponentFixture } from 'ng-mocks';
-import { NotificationType } from './common/routing-helper';
-import { buildMock, setupIntegrationTests } from '../../test/integration/base';
-import { FollowUpNotificationIdService } from '@gematik/demis-portal-core-library';
-import { NGXLogger } from 'ngx-logger';
-import { ClipboardDataService } from './services/clipboard-data.service';
-import { LocalStorageService } from './legacy/services/local-storage.service';
+import { PathogenNotificationService } from './pathogen-notification.service';
+import { PathogenNotificationPrefillService } from './pathogen-notification-prefill.service';
+import { getStepData } from './step-data';
+
+@Component({
+  // eslint-disable-next-line @angular-eslint/component-selector -- Stub must match the library selector.
+  selector: 'gem-demis-max-height-content-container',
+  template: '<ng-content />',
+})
+class MaxHeightContentContainerStubComponent {
+  readonly elementSelectorsToSubtract = input<string[]>([]);
+}
+
+@Component({
+  // eslint-disable-next-line @angular-eslint/component-selector -- Stub must match the library selector.
+  selector: 'gem-demis-side-navigation',
+  template: '',
+})
+class SideNavigationStubComponent {
+  readonly sideNavTitle = input<string>();
+  readonly stepsMap = input.required<Map<ProcessStep, StepContent>>();
+}
 
 describe('PathogenNotificationComponent', () => {
-  let component: PathogenNotificationComponent;
-  let loader: HarnessLoader;
-  let fixture: MockedComponentFixture<PathogenNotificationComponent>;
-
-  let fetchCountryCodeDisplaysSpy: Mock;
-  let fetchFederalStateCodeDisplaysSpy: Mock;
-  let fetchPathogenCodeDisplaysByTypeAndStateSpy: Mock;
-  let getNotifierFacilitySpy: Mock;
-  let loggerSpy: MockedObject<NGXLogger>;
-
-  beforeEach(async () => await buildMock());
+  let fixture: ComponentFixture<PathogenNotificationComponent>;
+  let service: {
+    notifierFacilityGroup: FormGroup;
+    submittingFacilityGroup: FormGroup;
+    notifiedPersonGroup: FormGroup;
+    notificationCategoryGroup: FormGroup;
+    pathogenDTOGroup: FormGroup;
+    resetVisitedFlags: ReturnType<typeof vi.fn>;
+    initialize: ReturnType<typeof vi.fn>;
+    cancelPendingInitialization: ReturnType<typeof vi.fn>;
+  };
+  const prefillService = {
+    populateWithDummyData: vi.fn(),
+    populateFromClipboard: vi.fn(),
+    cancelPendingPrefill: vi.fn(),
+  };
+  let router: { url: string };
 
   beforeEach(async () => {
-    const result = setupIntegrationTests();
-    fixture = result.fixture;
-    component = result.component;
-    loader = result.loader;
+    vi.clearAllMocks();
+    service = {
+      notifierFacilityGroup: new FormGroup({}),
+      submittingFacilityGroup: new FormGroup({}),
+      notifiedPersonGroup: new FormGroup({}),
+      notificationCategoryGroup: new FormGroup({}),
+      pathogenDTOGroup: new FormGroup({}),
+      resetVisitedFlags: vi.fn(),
+      initialize: vi.fn(),
+      cancelPendingInitialization: vi.fn(),
+    };
+    router = { url: `/${allowedRoutes.nominal}` };
+    vi.spyOn(environment, 'featureFlags', 'get').mockReturnValue({
+      FEATURE_FLAG_NON_NOMINAL_NOTIFICATION: true,
+      FEATURE_FLAG_ANONYMOUS_NOTIFICATION: true,
+      FEATURE_FLAG_FOLLOW_UP_7_3: true,
+    });
+    await TestBed.configureTestingModule({
+      imports: [PathogenNotificationComponent],
+      providers: [
+        { provide: PathogenNotificationService, useValue: service },
+        { provide: PathogenNotificationPrefillService, useValue: prefillService },
+        { provide: Router, useValue: router },
+      ],
+    })
+      .overrideComponent(PathogenNotificationComponent, {
+        remove: { imports: [MaxHeightContentContainerComponent, SideNavigationComponent] },
+        add: { imports: [MaxHeightContentContainerStubComponent, SideNavigationStubComponent] },
+      })
+      .compileComponents();
+    fixture = TestBed.createComponent(PathogenNotificationComponent);
+  });
 
-    fetchCountryCodeDisplaysSpy = TestBed.inject(FhirPathogenNotificationService).fetchCountryCodeDisplays as Mock;
-    fetchFederalStateCodeDisplaysSpy = TestBed.inject(FhirPathogenNotificationService).fetchFederalStateCodeDisplays as Mock;
-    fetchPathogenCodeDisplaysByTypeAndStateSpy = TestBed.inject(FhirPathogenNotificationService).fetchPathogenCodeDisplaysByTypeAndState as Mock;
-    getNotifierFacilitySpy = TestBed.inject(PathogenNotificationStorageService).getNotifierFacility as Mock;
-    loggerSpy = TestBed.inject(NGXLogger) as MockedObject<NGXLogger>;
-    vi.spyOn(loggerSpy, 'error');
-
+  it.each([
+    [allowedRoutes.nominal, NotificationType.NominalNotification7_1],
+    [allowedRoutes.followUp, NotificationType.FollowUpNotification7_1],
+    [allowedRoutes.nonNominal, NotificationType.NonNominalNotification7_3],
+    [allowedRoutes.anonymous, NotificationType.AnonymousNotification7_3],
+    [allowedRoutes.followUpNonNominal, NotificationType.FollowUpNotification7_3],
+  ])('initializes the notification type for route %s', (route, notificationType) => {
+    router.url = `/${route}`;
     fixture.detectChanges();
+
+    expect(service.initialize).toHaveBeenCalledExactlyOnceWith(notificationType);
+    expect(service.resetVisitedFlags).toHaveBeenCalledOnce();
+    expect(service.resetVisitedFlags.mock.invocationCallOrder[0]).toBeLessThan(service.initialize.mock.invocationCallOrder[0]);
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('falls back to the nominal notification for an unknown route', () => {
+    router.url = '/unknown';
+    fixture.detectChanges();
+
+    expect(service.initialize).toHaveBeenCalledExactlyOnceWith(NotificationType.NominalNotification7_1);
   });
 
-  it('should fetch and set countryCodeDisplays on init', () => {
-    fetchCountryCodeDisplaysSpy.mockReturnValue(of(TEST_DATA.countryCodeDisplays));
-    component.ngOnInit();
-    expect(fetchCountryCodeDisplaysSpy).toHaveBeenCalled();
-    expect(component.countryCodeDisplays).toEqual(TEST_DATA.countryCodeDisplays);
+  it.each([
+    [allowedRoutes.nominal, 'Erregernachweis (§ 7.1)', 'Meldung eines Erregernachweises gemäß § 7 Abs. 1 IfSG'],
+    [allowedRoutes.followUp, 'Folgemeldung', 'Meldung eines Nachweises von Krankheitserregern gemäß § 7 Abs. 1 IfSG ohne Angaben von Personendaten'],
+    [allowedRoutes.nonNominal, 'Erregernachweis', 'Meldung eines Nachweises von Krankheitserregern gemäß § 7 Abs. 3 IfSG ohne Angaben von Personendaten'],
+    [allowedRoutes.anonymous, 'Erregernachweis (anonym)', 'Meldung eines Erregernachweises einer anonymen Testung gemäß § 7 Abs. 3 IfSG'],
+    [
+      allowedRoutes.followUpNonNominal,
+      'Folgemeldung (§ 7.3)',
+      'Meldung eines Nachweises von Krankheitserregern gemäß § 7 Abs. 3 IfSG ohne Angaben von Personendaten',
+    ],
+  ])('sets the heading for route %s', (route, title, description) => {
+    router.url = `/${route}`;
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.headingTitle()).toBe(title);
+    expect(fixture.componentInstance.headingDescription()).toBe(description);
   });
 
-  it('should fetch and set federalStateCodeDisplays on init', () => {
-    fetchFederalStateCodeDisplaysSpy.mockReturnValue(of(TEST_DATA.federalStateCodeDisplays));
-    component.ngOnInit();
-    expect(fetchFederalStateCodeDisplaysSpy).toHaveBeenCalled();
-    expect(component.federalStateCodeDisplays).toEqual(TEST_DATA.federalStateCodeDisplays);
+  it.each([allowedRoutes.nonNominal, allowedRoutes.anonymous, allowedRoutes.followUpNonNominal])(
+    'does not initialize a feature-gated notification when its flags are disabled (%s)',
+    route => {
+      vi.spyOn(environment, 'featureFlags', 'get').mockReturnValue({});
+      router.url = `/${route}`;
+      fixture.detectChanges();
+
+      expect(service.initialize).toHaveBeenCalledExactlyOnceWith(NotificationType.NominalNotification7_1);
+    }
+  );
+
+  it('does not repeat initialization on subsequent change detection', () => {
+    fixture.detectChanges();
+    fixture.detectChanges();
+
+    expect(service.initialize).toHaveBeenCalledOnce();
+    expect(service.resetVisitedFlags).toHaveBeenCalledOnce();
   });
 
-  it('should fetch and set pathogenCodeDisplays on init', () => {
-    fetchPathogenCodeDisplaysByTypeAndStateSpy.mockReturnValue(of(TEST_DATA.pathogenCodeDisplays));
-    component.ngOnInit();
-    expect(fetchPathogenCodeDisplaysByTypeAndStateSpy).toHaveBeenCalledWith(NotificationType.NominalNotification7_1, 'DE-BW');
-    expect(component.pathogenCodeDisplays).toEqual(TEST_DATA.pathogenCodeDisplays);
+  it('cancels pending service requests when destroyed', () => {
+    fixture.destroy();
+
+    expect(service.cancelPendingInitialization).toHaveBeenCalledOnce();
+    expect(prefillService.cancelPendingPrefill).toHaveBeenCalledOnce();
   });
 
-  it('should fetch and set notifierFacility on init', () => {
-    getNotifierFacilitySpy.mockReturnValue(TEST_DATA.notifierFacility);
-    component.ngOnInit();
-    expect(getNotifierFacilitySpy).toHaveBeenCalled();
-    expect(component.model.pathogenForm.notifierFacility).toEqual(TEST_DATA.notifierFacility);
-  });
-  it('should fetch and not set notifierFacility on init if empty', () => {
-    getNotifierFacilitySpy.mockReturnValue(null);
-    component.ngOnInit();
-    expect(getNotifierFacilitySpy).toHaveBeenCalled();
-    expect(component.model.pathogenForm.notifierFacility).toEqual(undefined);
+  it('delegates HexHex prefilling to the service', () => {
+    fixture.componentInstance.handleHexHexChange();
+
+    expect(prefillService.populateWithDummyData).toHaveBeenCalledOnce();
   });
 
-  it('finishes loading when stored notifier facility data is not usable by the legacy form', () => {
-    const storage = TestBed.runInInjectionContext(() => new PathogenNotificationStorageService());
-    vi.spyOn(TestBed.inject(LocalStorageService), 'getItem').mockReturnValue({ facilityInfo: { institutionName: 'Test laboratory' } });
-    getNotifierFacilitySpy.mockImplementation(() => storage.getNotifierFacility());
+  it('delegates clipboard data to the service', () => {
+    const data = new Map([['P.given', 'Ada']]);
 
-    component.ngOnInit();
+    fixture.componentInstance.onClipboardDataPasted(data);
 
-    expect(component.model.pathogenForm.notifierFacility).toBeUndefined();
-    expect(component.isLoading()).toBe(false);
-    expect(fixture.nativeElement.querySelector('mat-spinner')).toBeNull();
+    expect(prefillService.populateFromClipboard).toHaveBeenCalledExactlyOnceWith(data);
   });
 
-  it('should handle error when fetching initial data and log error', () => {
-    const error = new Error('Test Error');
-    fetchCountryCodeDisplaysSpy.mockReturnValue(throwError(() => error));
-    // Provide other observables as they are in forkJoin
-    fetchFederalStateCodeDisplaysSpy.mockReturnValue(of([]));
-    fetchPathogenCodeDisplaysByTypeAndStateSpy.mockReturnValue(of([]));
-    getNotifierFacilitySpy.mockReturnValue(null);
+  it('maps all five steps to the corresponding content components in workflow order', () => {
+    const entries = [...fixture.componentInstance.stepsMap()];
+    const components = [FormStepComponent, FormStepComponent, FormStepComponent, NotificationCategoryComponent, FormStepComponent];
+    const groups = [
+      service.notifierFacilityGroup,
+      service.submittingFacilityGroup,
+      service.notifiedPersonGroup,
+      service.notificationCategoryGroup,
+      service.pathogenDTOGroup,
+    ];
 
-    component.ngOnInit();
-
-    expect(loggerSpy.error).toHaveBeenCalledWith(error);
+    expect(entries.map(([step]) => step)).toEqual(getStepData(fixture.componentInstance.pathogenNotificationService));
+    expect(entries.map(([, content]) => content.component)).toEqual(components);
+    entries.forEach(([step], index) => expect(step.control).toBe(groups[index]));
+    expect(fixture.componentInstance.stepsMap()).toBe(fixture.componentInstance.stepsMap());
   });
 
-  it('should log a clipboard transformation error and preserve the model', async () => {
-    const error = new Error("Unknown value 'W'");
-    const model = component.model;
-    vi.spyOn(TestBed.inject(ClipboardDataService), 'transformClipboardDataToModel').mockRejectedValue(error);
+  it('passes the step map and layout configuration to the child components', () => {
+    fixture.detectChanges();
+    const sideNavigation = fixture.debugElement.query(By.directive(SideNavigationStubComponent)).componentInstance as SideNavigationStubComponent;
+    const container = fixture.debugElement.query(By.directive(MaxHeightContentContainerStubComponent))
+      .componentInstance as MaxHeightContentContainerStubComponent;
 
-    await component.populatePathogenFormWithClipboardData(true);
-
-    expect(loggerSpy.error).toHaveBeenCalledWith('Error while reading clipboard data: ', error);
-    expect(component.model).toBe(model);
-  });
-
-  describe('updateAfterFederalStateSelection', () => {
-    it('should fetch pathogen displays and update filter when federal state is selected', () => {
-      component.notificationType = NotificationType.NominalNotification7_1;
-      const federalState = 'DE-BY';
-      const pathogenDisplays = [TEST_DATA.pathogenCodeDisplays[0]];
-
-      // Initialize fields using ngOnInit with empty/dummy data
-      fetchCountryCodeDisplaysSpy.mockReturnValue(of(TEST_DATA.countryCodeDisplays));
-      fetchFederalStateCodeDisplaysSpy.mockReturnValue(of(TEST_DATA.federalStateCodeDisplays));
-      fetchPathogenCodeDisplaysByTypeAndStateSpy.mockReturnValue(of(TEST_DATA.pathogenCodeDisplays));
-      getNotifierFacilitySpy.mockReturnValue(null);
-      component.ngOnInit();
-
-      // Reset spy and setup return value for the actual test
-      fetchPathogenCodeDisplaysByTypeAndStateSpy.mockClear();
-      fetchPathogenCodeDisplaysByTypeAndStateSpy.mockReturnValue(of(pathogenDisplays));
-      vi.spyOn(component, 'setValueForPathogenSelectionField').mockReturnValue(undefined);
-
-      component.updateAfterFederalStateSelection(federalState);
-
-      expect(fetchPathogenCodeDisplaysByTypeAndStateSpy).toHaveBeenCalledWith(NotificationType.NominalNotification7_1, federalState);
-      expect(component.pathogenCodeDisplays).toEqual(pathogenDisplays);
-      expect(component.setValueForPathogenSelectionField).toHaveBeenCalledWith('');
-    });
-  });
-
-  describe('updateAfterPathogenSelection', () => {
-    it('should handle error during pathogen selection update and log error', () => {
-      // Initialize fields
-      fetchCountryCodeDisplaysSpy.mockReturnValue(of(TEST_DATA.countryCodeDisplays));
-      fetchFederalStateCodeDisplaysSpy.mockReturnValue(of(TEST_DATA.federalStateCodeDisplays));
-      fetchPathogenCodeDisplaysByTypeAndStateSpy.mockReturnValue(of(TEST_DATA.pathogenCodeDisplays));
-      getNotifierFacilitySpy.mockReturnValue(null);
-      component.ngOnInit();
-
-      const fetchDiagnosticsSpy = TestBed.inject(FhirPathogenNotificationService).fetchDiagnosticsBasedOnPathogenSelection as Mock;
-      const error = new Error('Diagnostics Error');
-      fetchDiagnosticsSpy.mockReturnValue(throwError(() => error));
-
-      vi.spyOn(component, 'setValueForPathogenSelectionField').mockReturnValue(undefined);
-      vi.spyOn(component, 'setValueForSubPathogenSelectionField').mockReturnValue(undefined);
-
-      const pathogen = TEST_DATA.pathogenCodeDisplays[0];
-
-      component.populateWithFavoriteSelection(pathogen);
-
-      expect(loggerSpy.error).toHaveBeenCalledWith(error);
-      expect(component.isLoading()).toBe(false);
-      expect(component.setValueForPathogenSelectionField).toHaveBeenCalledWith('');
-      expect(component.setValueForSubPathogenSelectionField).toHaveBeenCalledWith('');
-    });
-  });
-
-  describe('updateFormForHexHex', () => {
-    let followUpNotificationIdService: FollowUpNotificationIdService;
-
-    beforeEach(() => {
-      followUpNotificationIdService = TestBed.inject(FollowUpNotificationIdService);
-    });
-
-    it('should set initialNotificationId from followUpNotificationIdService when notificationType is FollowUpNotification7_1', () => {
-      const testNotificationId = 'TEST-NOTIFICATION-ID-12345';
-      component.notificationType = NotificationType.FollowUpNotification7_1;
-      followUpNotificationIdService.validatedNotificationId.set(testNotificationId);
-
-      component.model = { pathogenForm: { notificationCategory: {} } };
-
-      vi.spyOn(component.form, 'markAllAsTouched');
-
-      component['updateFormForHexHex']();
-
-      expect(component.model.pathogenForm.notificationCategory.initialNotificationId).toBe(testNotificationId);
-      expect(component.form.markAllAsTouched).toHaveBeenCalled();
-    });
-
-    it('should not set initialNotificationId when notificationType is not FollowUpNotification7_1', () => {
-      const testNotificationId = 'TEST-NOTIFICATION-ID-12345';
-      component.notificationType = NotificationType.NominalNotification7_1;
-      followUpNotificationIdService.validatedNotificationId.set(testNotificationId);
-
-      component.model = { pathogenForm: { notificationCategory: {} } };
-
-      vi.spyOn(component.form, 'markAllAsTouched');
-
-      component['updateFormForHexHex']();
-
-      expect(component.model.pathogenForm.notificationCategory.initialNotificationId).toBeUndefined();
-      expect(component.form.markAllAsTouched).toHaveBeenCalled();
-    });
-
-    it('should not set initialNotificationId when notificationType is NonNominalNotification7_3', () => {
-      const testNotificationId = 'TEST-NOTIFICATION-ID-12345';
-      component.notificationType = NotificationType.NonNominalNotification7_3;
-      followUpNotificationIdService.validatedNotificationId.set(testNotificationId);
-
-      component.model = { pathogenForm: { notificationCategory: {} } };
-
-      vi.spyOn(component.form, 'markAllAsTouched');
-
-      component['updateFormForHexHex']();
-
-      expect(component.model.pathogenForm.notificationCategory.initialNotificationId).toBeUndefined();
-      expect(component.form.markAllAsTouched).toHaveBeenCalled();
-    });
-
-    it('should set initialNotificationId to undefined when followUpNotificationIdService returns undefined', () => {
-      component.notificationType = NotificationType.FollowUpNotification7_1;
-      followUpNotificationIdService.validatedNotificationId.set(undefined);
-
-      component.model = { pathogenForm: { notificationCategory: {} } };
-
-      vi.spyOn(component.form, 'markAllAsTouched');
-
-      component['updateFormForHexHex']();
-
-      expect(component.model.pathogenForm.notificationCategory.initialNotificationId).toBeUndefined();
-      expect(component.form.markAllAsTouched).toHaveBeenCalled();
-    });
+    expect(sideNavigation.stepsMap()).toBe(fixture.componentInstance.stepsMap());
+    expect(sideNavigation.sideNavTitle()).toBe('Erregernachweis (§ 7.1)');
+    expect(container.elementSelectorsToSubtract()).toEqual(['app-navbar']);
   });
 });

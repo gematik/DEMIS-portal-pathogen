@@ -20,10 +20,9 @@ import { MatInputHarness } from '@angular/material/input/testing';
 import { ComponentFixture } from '@angular/core/testing';
 import { getHtmlButtonElement } from './html-element-utils';
 import { HarnessLoader } from '@angular/cdk/testing';
-import { getAutocomplete, getCheckbox, getInput, getRadioGroup, getSelect, getStepper, selectRadioOption } from './material-harness-utils';
+import { getAutocomplete, getCheckbox, getInput, getRadioGroup, getSelect, selectRadioOption } from './material-harness-utils';
 import { MatAutocompleteHarness } from '@angular/material/autocomplete/testing';
 import { TestDataDiagnosticPage, TestDataFacilityPage, TestDataNotificationCategoryPage, TestDataNotifiedPersonPage } from './test-objects';
-import { MatStepHarness } from '@angular/material/stepper/testing';
 import { ADDRESS_TYPE_PRIMARYASCURRENT, ADDRESS_TYPE_SUBMITTING_FACILITY } from './test-constants';
 
 export async function checkDescribingError(fixture: ComponentFixture<any>, input: MatInputHarness | MatAutocompleteHarness, expectedResult: string) {
@@ -169,13 +168,6 @@ export async function waitForStability(fixture: ComponentFixture<any>, timeout =
   fixture.detectChanges();
 }
 
-export async function selectPageByNumber(loader: HarnessLoader, fixture: ComponentFixture<any>, number: number) {
-  const stepper = await getStepper(loader);
-  const steps = await stepper.getSteps();
-  await steps[number].select();
-  await expect(steps[number].isSelected()).resolves.toEqual(true);
-}
-
 export async function switchToPage(pageNumber: number, fixture: ComponentFixture<any>) {
   const currentPage = 1;
   const clicksNeeded = pageNumber - currentPage;
@@ -196,11 +188,6 @@ export function createClipboardStringFromObject(
       .map(property => `${property.clipboardDataKey}=${property.clipboardValue}`)
       .join('&')
   );
-}
-
-export async function verifyStateOfDiagnosticPage(loader: HarnessLoader, expectedState: string) {
-  const steps = await loader.getAllHarnesses(MatStepHarness);
-  expect(await steps[4].getAriaLabelledby()).toBe(expectedState);
 }
 
 export async function selectAndVerifySubmittingFacilityAsCurrentAddress(loader: HarnessLoader, fixture: ComponentFixture<unknown>) {

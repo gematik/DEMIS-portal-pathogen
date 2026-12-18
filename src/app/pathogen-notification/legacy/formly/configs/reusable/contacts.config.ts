@@ -77,7 +77,7 @@ export const contactsFormConfigFields: (needsContact: boolean) => FormlyFieldCon
         type: 'repeater',
         wrappers: ['validation'],
         props: {
-          addButtonLabel: 'Email-Adresse hinzufügen',
+          addButtonLabel: 'E-Mail-Adresse hinzufügen',
         },
         expressions: {
           'props.required': needsContact ? (field: FormlyFieldConfig) => field.form?.get('phoneNumbers')?.value.length === 0 : () => false,

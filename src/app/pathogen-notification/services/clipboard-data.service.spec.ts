@@ -68,6 +68,30 @@ describe('ClipboardDataService', () => {
         expect(model).toEqual({});
         expect(problems).toEqual(["Error processing rule for key P.gender: Error: Unknown value 'W'"]);
       });
+
+      it.each([
+        ['P.r.type', 'ordinary', { notifiedPerson: { residenceAddress: { addressType: 'ordinary' } } }],
+        ['P.r.type', 'primary', { notifiedPerson: { residenceAddress: { addressType: 'primary' } } }],
+        ['P.c.type', 'otherFacility', { notifiedPerson: { currentAddress: { addressType: 'otherFacility' } } }],
+        ['P.c.type', 'primaryAsCurrent', { notifiedPerson: { currentAddress: { addressType: 'primaryAsCurrent' } } }],
+      ])('should accept valid option for %s: %s', async (key, value, expected) => {
+        const model = {};
+        const problems = await service.fillModel(NOMINAL_PERSON_RULES, [[key, value]], model);
+        expect(model).toEqual(expected);
+        expect(problems).toEqual([]);
+      });
+
+      it.each([
+        ['P.r.type', "'ordinary'"],
+        ['P.r.type', 'otherFacility'],
+        ['P.c.type', "'otherFacility'"],
+        ['P.c.type', 'ordinary'],
+      ])('should ignore invalid option for %s: %s', async (key, value) => {
+        const model = {};
+        const problems = await service.fillModel(NOMINAL_PERSON_RULES, [[key, value]], model);
+        expect(model).toEqual({});
+        expect(problems).toEqual([]);
+      });
     });
     describe('ANONYMOUS_PERSON_RULES', () => {
       it('should convert dd.mm.yyyy birthDate to yyyy-mm format', async () => {
@@ -222,6 +246,59 @@ describe('ClipboardDataService', () => {
         display: substanceDisplay,
         code: substanceCode,
       });
+    });
+
+    it.each(["'710543001'", '99999'])('should ignore T.analyt not contained in substances: %s', async value => {
+      const model = {};
+      const problems = await service.fillModel(service.DIAGNOSTIC_CLIPBOARD_RULES, [['T.analyt', value]], model);
+      expect(model).toEqual({});
+      expect(problems).toEqual([]);
+    });
+  });
+
+  describe('DIAGNOSTIC_CLIPBOARD_RULES - option list fields', () => {
+    beforeEach(() => {
+      service.setPathogenData({ answerSet: [{ code: '21927003', display: 'Species', designations: [] }] } as any);
+    });
+
+    it.each([
+      ['T.interpretation', 'POS'],
+      ['T.interpretation', 'NEG'],
+      ['T.reportStatus', 'final'],
+      ['T.reportStatus', 'amended'],
+    ])('should accept valid option for %s: %s', async (key, value) => {
+      const model: any = {};
+      const problems = await service.fillModel(service.DIAGNOSTIC_CLIPBOARD_RULES, [[key, value]], model);
+      expect(problems).toEqual([]);
+      const actual =
+        key === 'T.interpretation' ? model.pathogenDTO.specimenList[0].specimenDTO.methodPathogenList[0].result : model.notificationCategory.reportStatus;
+      expect(actual).toBe(value);
+    });
+
+    it.each([
+      ['T.interpretation', "'POS'"],
+      ['T.interpretation', 'unknown'],
+      ['T.reportStatus', "'final'"],
+      ['T.reportStatus', 'unknown'],
+    ])('should ignore invalid option for %s: %s', async (key, value) => {
+      const model = {};
+      const problems = await service.fillModel(service.DIAGNOSTIC_CLIPBOARD_RULES, [[key, value]], model);
+      expect(model).toEqual({});
+      expect(problems).toEqual([]);
+    });
+
+    it('should accept T.pathogen contained in answerSet', async () => {
+      const model = {};
+      const problems = await service.fillModel(service.DIAGNOSTIC_CLIPBOARD_RULES, [['T.pathogen', '21927003']], model);
+      expect(problems).toEqual([]);
+      expect(model).toEqual({ notificationCategory: { pathogen: { display: 'Species', code: '21927003' } } });
+    });
+
+    it.each(["'21927003'", '99999'])('should ignore T.pathogen not contained in answerSet: %s', async value => {
+      const model = {};
+      const problems = await service.fillModel(service.DIAGNOSTIC_CLIPBOARD_RULES, [['T.pathogen', value]], model);
+      expect(model).toEqual({});
+      expect(problems).toEqual([]);
     });
   });
 

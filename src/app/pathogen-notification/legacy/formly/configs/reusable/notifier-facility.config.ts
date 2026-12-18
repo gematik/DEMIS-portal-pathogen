@@ -19,50 +19,13 @@ import { FormlyFieldConfig } from '@ngx-formly/core';
 import { contactsFormConfigFields } from './contacts.config';
 import { CodeDisplay } from '../../../../../../api/notification';
 import { FormlyConstants, formlyInputField, oneTimeCodeConfigField } from '@gematik/demis-portal-core-library';
-import {
-  copyAddress,
-  formlyRequiredFieldsHint,
-  notifierFacilitySourceIsInvalid,
-  updateCurrentAddressAfterChangeWhenSubmittingFacilityIsEnabled,
-  updateCurrentAddressInstitutionNameAfterChangeWhenSubmittingFacilityIsEnabled,
-} from './commons';
+import { formlyRequiredFieldsHint } from './commons';
 import { bsnrFormlyFieldConfig, existsBsnrFormlyFieldConfig } from './bsnr.config';
 import { addressFormConfigFields } from './address.config';
 import { practitionerInfoFormConfigFields } from './practitioner-info.config';
-import { tap } from 'rxjs/operators';
 import { PathogenFormInfos } from '../../../../utils/disclaimer-texts';
-import { isCoreSidenavEnabled } from '../../../../utils/pathogen-notification-mapper';
 
 export const notifierFacilityFormConfigFieldsFull = (countryCodeDisplays: CodeDisplay[], needsContact = true): FormlyFieldConfig[] => {
-  return [
-    {
-      // recognizes any change in notifierFacility to make sure that the address is copied correctly
-      hooks: {
-        onInit: field => {
-          const root = field.parent.parent;
-          return root.fieldGroup
-            .find(field => field.key === 'notifierFacility')
-            .options.fieldChanges.pipe(
-              tap(() => {
-                const submittingFacilityModel = root.model.submittingFacility;
-                if (submittingFacilityModel.copyAddressCheckBox) {
-                  const notifierFacilityModel = field.parent.model;
-                  if (!notifierFacilitySourceIsInvalid(notifierFacilityModel, field)) {
-                    const targetField = root.fieldGroup.find(field => field.key === 'submittingFacility');
-                    copyAddress(notifierFacilityModel, targetField);
-                    targetField.fieldGroup.find(field => field.key === 'copyAddressCheckBox').formControl.enable();
-                  }
-                }
-              })
-            );
-        },
-      },
-    },
-    ...notifierFacilityFormConfigFields(countryCodeDisplays).concat(contactsFormConfigFields(needsContact)),
-  ];
-};
-
-export const notifierFacilityFormConfigFieldsFullNew = (countryCodeDisplays: CodeDisplay[], needsContact = true): FormlyFieldConfig[] => {
   return notifierFacilityFormConfigFields(countryCodeDisplays).concat(contactsFormConfigFields(needsContact));
 };
 
@@ -88,11 +51,6 @@ export const notifierFacilityFormConfigFields = (countryCodeDisplays: CodeDispla
           props: {
             label: 'Name der Einrichtung',
             required: true,
-            change: field => {
-              if (!isCoreSidenavEnabled()) {
-                updateCurrentAddressInstitutionNameAfterChangeWhenSubmittingFacilityIsEnabled(field);
-              }
-            },
           },
           validators: ['nonBlankValidator', 'textValidator'],
         }),
@@ -108,13 +66,6 @@ export const notifierFacilityFormConfigFields = (countryCodeDisplays: CodeDispla
       key: 'address',
       fieldGroupClassName: FormlyConstants.ROW,
       fieldGroup: addressFormConfigFields(countryCodeDisplays, true, false, '', true),
-      hooks: {
-        onInit: field => {
-          if (!isCoreSidenavEnabled()) {
-            updateCurrentAddressAfterChangeWhenSubmittingFacilityIsEnabled(field, true);
-          }
-        },
-      },
     },
     {
       template: '<h2>Ansprechperson (Melder)</h2>',

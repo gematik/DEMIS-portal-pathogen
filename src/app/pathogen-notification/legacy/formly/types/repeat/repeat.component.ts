@@ -15,10 +15,15 @@
     find details in the "Readme" file.
  */
 
-import { Component, OnInit } from '@angular/core';
+import { afterNextRender, Component, ElementRef, inject, Injector, OnInit } from '@angular/core';
+import { InteractivityChecker, LiveAnnouncer } from '@angular/cdk/a11y';
 import { FieldArrayType, FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
 import { MatIcon } from '@angular/material/icon';
 import { MatButton, MatIconButton } from '@angular/material/button';
+
+const REPEAT_ITEM_SELECTOR = ':scope > .repeat-item';
+const ADD_BUTTON_SELECTOR = ':scope > div > .repeat-add-button';
+const FOCUSABLE_SELECTOR = 'input, textarea, select, button, [tabindex]';
 
 @Component({
   selector: 'app-repeat',
@@ -27,6 +32,11 @@ import { MatButton, MatIconButton } from '@angular/material/button';
   imports: [FormlyModule, MatIconButton, MatIcon, MatButton],
 })
 export class RepeatComponent extends FieldArrayType implements OnInit {
+  private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  private readonly interactivityChecker = inject(InteractivityChecker);
+  private readonly liveAnnouncer = inject(LiveAnnouncer);
+
   constructor() {
     super();
   }
@@ -72,6 +82,15 @@ export class RepeatComponent extends FieldArrayType implements OnInit {
     return 'btn-' + buttonName.toLocaleLowerCase().split(' ').join('-');
   }
 
+  getRemoveAriaLabel(formlyField: FormlyFieldConfig, index: number): string {
+    const itemLabel = this.props['itemLabel'];
+    const base = `${this.props['additionalHeader'] ?? itemLabel ?? 'Eintrag'} ${index + 1}`;
+    // the item label of the first child (e.g. an expansion panel) may change dynamically and adds context
+    const childLabel = itemLabel ? formlyField.fieldGroup?.[0]?.props?.label : undefined;
+    const details = childLabel && childLabel !== itemLabel ? `: ${childLabel}` : '';
+    return `${base}${details} entfernen`;
+  }
+
   isLonely(formlyField: FormlyFieldConfig, isContact?: boolean) {
     if (isContact && this.areContactsLonely()) {
       return true;
@@ -80,6 +99,24 @@ export class RepeatComponent extends FieldArrayType implements OnInit {
     } else {
       return formlyField.parent?.model?.length == 0;
     }
+  }
+
+  addFromInteraction() {
+    const index = this.field.fieldGroup?.length ?? 0;
+    this.add();
+    this.focusItemAfterRender(index);
+  }
+
+  addDiagnosticFromInteraction(formlyField: FormlyFieldConfig) {
+    this.closeAllExistingPanelsAndOpenNewOneOnAdd(formlyField);
+    this.focusItemAfterRender(0);
+  }
+
+  removeFromInteraction(index: number) {
+    const itemName = `${this.props['additionalHeader'] ?? this.props['itemLabel'] ?? 'Eintrag'} ${index + 1}`;
+    this.remove(index);
+    this.focusItemAfterRender(Math.min(index, (this.field.fieldGroup?.length ?? 0) - 1));
+    void this.liveAnnouncer.announce(`${itemName} entfernt.`, 'polite');
   }
 
   closeAllExistingPanelsAndOpenNewOneOnAdd(formlyField: FormlyFieldConfig) {
@@ -97,6 +134,19 @@ export class RepeatComponent extends FieldArrayType implements OnInit {
     return (
       (this.form.value.emailAddresses?.length == 0 && this.form.value.phoneNumbers?.length == 1) ||
       (this.form.value.emailAddresses?.length == 1 && this.form.value.phoneNumbers?.length == 0)
+    );
+  }
+
+  private focusItemAfterRender(index: number) {
+    afterNextRender(
+      () => {
+        const host = this.hostElement.nativeElement;
+        const item = index >= 0 ? host.querySelectorAll(REPEAT_ITEM_SELECTOR).item(index) : null;
+        const controls = Array.from(item?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? []);
+        const target = controls.find(control => this.interactivityChecker.isFocusable(control)) ?? host.querySelector<HTMLElement>(ADD_BUTTON_SELECTOR);
+        target?.focus();
+      },
+      { injector: this.injector }
     );
   }
 

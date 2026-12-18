@@ -20,7 +20,7 @@ import { MatButtonHarness } from '@angular/material/button/testing';
 import { MatInputHarness } from '@angular/material/input/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { MatStepperHarness } from '@angular/material/stepper/testing';
-import { MatRadioButtonHarness, MatRadioGroupHarness } from '@angular/material/radio/testing';
+import { MatRadioGroupHarness } from '@angular/material/radio/testing';
 import { MatDialogHarness } from '@angular/material/dialog/testing';
 import { MatAutocompleteHarness } from '@angular/material/autocomplete/testing';
 import { MatCheckboxHarness } from '@angular/material/checkbox/testing';
@@ -50,19 +50,8 @@ export async function getRadioGroup(loader: HarnessLoader, selector: string) {
   return loader.getHarness(MatRadioGroupHarness.with({ selector }));
 }
 
-export async function getRadioButton(loader: HarnessLoader, selector: string) {
-  return loader.getHarness(MatRadioButtonHarness.with({ selector }));
-}
-
 export async function getCheckbox(loader: HarnessLoader, selector: string) {
   return loader.getHarness(MatCheckboxHarness.with({ selector }));
-}
-
-export async function selectOption(harness: MatSelectHarness, optionText: string) {
-  if (!(await harness.isOpen())) {
-    await harness.open();
-  }
-  await harness.clickOptions({ text: optionText });
 }
 
 export async function selectRadioOption(harness: MatRadioGroupHarness, optionText: string) {
@@ -79,11 +68,6 @@ export async function getAutocomplete(loader: HarnessLoader, selector: string) {
 
 export async function getIcon(loader: HarnessLoader, selector: string) {
   return loader.getHarness(MatIconHarness.with({ selector }));
-}
-
-export async function selectAutocompleteOption(harness: MatAutocompleteHarness, optionText: string) {
-  await harness.enterText(optionText);
-  await harness.blur();
 }
 
 export async function getMultipleInputFieldsWithSameSelector(loader: HarnessLoader, selector: string) {
